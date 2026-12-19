@@ -77,6 +77,12 @@ export default defineConfig({
         lang: 'en',
         start_url: base,
         scope: base,
+        share_target: {
+          action: base + 'receive-recipe',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: { text: 'text', url: 'url' },
+        },
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#f7f5f0',
@@ -89,6 +95,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ['receive-share.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         globIgnores: ['ocr/**'],
         navigateFallback: 'index.html',

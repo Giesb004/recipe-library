@@ -39,6 +39,14 @@ A personal recipe app for Android, iOS and desktop. Paste text, import photos of
 | PWA | Manifest, maskable icons, standalone mode, offline app shell, an update prompt, and install instructions per platform. OCR files are cached for offline use only after they have been downloaded. |
 | Settings | Light, dark or system theme. Storage usage and persistent-storage status. Backup and restore. OCR offline download. Category management. Install help, app version, and a full reset with typed confirmation. |
 
+### Save a recipe from ChatGPT
+
+- Copy the answer in ChatGPT, open **+ → Paste from ChatGPT**, check the ingredients and steps, then tap **Save recipe**. If the browser blocks clipboard access, paste into the text box and tap **Read recipe**.
+- On Android with the app installed, select the recipe text and choose **Share → Recipes** if available. A shared conversation URL alone does not contain the recipe. No chat history is accessed.
+- For a clickable link to the final version in a chat, open **+ → Get a save link in ChatGPT → Copy prompt**. Paste the prompt into that chat. Open the resulting link in the browser you use for your library.
+
+The link format is `<app URL>#/import?text=<URL-encoded recipe>`. Put the title, servings, headings, each ingredient and each numbered step on separate lines. Anyone who receives the link can read the included recipe. The browser keeps the fragment out of HTTP requests to GitHub Pages. Android text shares are handled by the installed service worker. Both paths use the local parser, open an editable draft and require an explicit save. If a chat app truncates a long link, copy the recipe text instead.
+
 ## Tech stack
 
 React 19, TypeScript (strict), Vite 8, Tailwind CSS 4, Dexie 4 (IndexedDB), Tesseract.js 7, lucide-react, vite-plugin-pwa (Workbox), fflate (ZIP), Vitest, ESLint, and Playwright for the end-to-end script.
@@ -183,6 +191,8 @@ images/<sha256>.webp|jpg|png
 Both run inside a single IndexedDB transaction: a failure part-way rolls everything back. Backups made by a newer app version are refused with a request to update the app first.
 
 ## How data is stored
+
+The library has no fixed recipe count limit. **Settings → Storage on this device** shows browser storage usage and quota when available. It estimates the space for 1,000 similar recipes using the latest 100 recipes or the entire library if smaller. The estimate counts UTF-8 JSON and distinct cover image sizes. Compression, indexes, caches and available device space can affect actual storage use.
 
 | Table | Contents |
 | --- | --- |

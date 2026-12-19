@@ -3,17 +3,18 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowDown, ArrowUp, ClipboardPaste, Images, PenLine, ScanText, WifiOff, X } from 'lucide-react';
 import { AiImport } from '../components/AiImport';
 import { db } from '../db/db';
-import { deleteDraft, saveDraft, saveImage } from '../db/repo';
+import { addImportDraft, deleteDraft, saveImage } from '../db/repo';
 import { useFeedback } from '../components/feedback';
 import { Button, IconButton, Notice, PageHeader, ProgressBar, Segmented, cx } from '../components/ui';
 import { useOnline } from '../hooks/usePwa';
-import { toUserMessage } from '../lib/errors';
+import { toUserMessage, UserFacingError } from '../lib/errors';
 import { ACCEPT_ATTRIBUTE, validateImageFile } from '../lib/image';
 import { createId } from '../lib/ids';
 import { mergeOcrTexts } from '../lib/ocrMerge';
 import { downloadOcrAssets, isOcrAvailableOffline, OCR_LANGUAGES, recognizeImages, type OcrLanguage, type OcrProgress } from '../lib/ocr';
 import { parseRecipeText } from '../lib/recipeParser';
-import { navigate } from '../lib/router';
+import { navigate, useRoute } from '../lib/router';
+import { cleanChatText, isSharedLink, linkHint, parseSharedRecipe } from '../lib/chatRecipe';
 
 type Tab = 'paste' | 'screenshots';
 const PASTE_KEY = 'recipe-import-paste';
@@ -35,11 +36,13 @@ function writeSession(key: string, value: string) {
   }
 }
 
-async function startReview(text: string, coverFile: File | null): Promise<void> {
-  const { recipe, warnings } = parseRecipeText(text);
+async function startReview(text: string, source: 'paste' | 'shared' | 'ocr', coverFile: File | null = null): Promise<void> {
+  if (source === 'paste' && isSharedLink(text)) throw new UserFacingError(linkHint);
+  const markdown = source === 'paste' && /^(?:#{1,6}\s|\*\*|\p{Extended_Pictographic})/mu.test(text);
+  const { recipe, warnings } = source === 'shared' ? parseSharedRecipe(text) : parseRecipeText(markdown ? cleanChatText(text) : text);
   if (coverFile) recipe.imageId = await saveImage(coverFile);
-  await saveDraft({ key: 'import', recipe, sourceText: text, warnings });
-  navigate('/import/review');
+  await addImportDraft({ recipe, sourceText: text, warnings });
+  navigate('/import/review', { replace: source === 'shared' });
 }
 
 function PendingImport() {
@@ -66,32 +69,99 @@ function PendingImport() {
   );
 }
 
-function PasteImport() {
+function LinkInstructions() {
+  const { toast } = useFeedback();
+  const base = new URL('./', window.location.href).href;
+  const prompt = `Give me a clickable Markdown link labelled "Save recipe" for the final version of this recipe. Use ${base}#/import?text= followed by the URL-encoded full recipe in its original language. Use a title, servings, Ingredients and Instructions headings, one ingredient or numbered step per line. Encode line breaks as %0A and spaces as %20. Include only the recipe in the link.`;
+  const [manualCopy, setManualCopy] = useState(!navigator.clipboard?.writeText);
+  return (
+    <details className="text-[14px] text-ink-2">
+      <summary className="cursor-pointer py-2 font-medium">Get a save link in ChatGPT</summary>
+      <p className="mb-2">Paste this prompt into your recipe chat. Open the link in the browser you use for Recipes. Anyone with the link can read the recipe.</p>
+      {manualCopy ? (
+        <textarea readOnly aria-label="ChatGPT prompt" className="field" rows={5} value={prompt} onFocus={(event) => event.target.select()} />
+      ) : (
+        <Button size="sm" onClick={() => void navigator.clipboard.writeText(prompt)
+          .then(() => toast('Prompt copied. Paste it into ChatGPT.'))
+          .catch(() => setManualCopy(true))}>
+          Copy prompt
+        </Button>
+      )}
+    </details>
+  );
+}
+
+function PasteImport({ incoming, issue }: { incoming: string | null; issue: string | null }) {
   const [text, setText] = useState(() => readSession(PASTE_KEY));
+  const [notice, setNotice] = useState(issue === 'long' ? 'Share just one recipe at a time.' : issue ? 'No recipe text received. Try copying the answer instead.' : '');
   const [busy, setBusy] = useState(false);
   const { toast } = useFeedback();
   useEffect(() => writeSession(PASTE_KEY, text), [text]);
 
-  const pasteFromClipboard = async () => {
+  useEffect(() => {
+    if (incoming === null) return;
+    // The effect can be replayed by React StrictMode. Start only after mount.
+    const timer = window.setTimeout(() => {
+      setBusy(true);
+      startReview(incoming, 'shared')
+        .catch((err: unknown) => {
+          if (incoming.length <= 24000 && !isSharedLink(incoming)) setText(incoming);
+          setNotice(toUserMessage(err, 'Could not open the shared recipe. Paste it below.'));
+          navigate('/import', { replace: true });
+        })
+        .finally(() => setBusy(false));
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [incoming]);
+
+  const pasteFromClipboard = async (quick = false) => {
+    setBusy(true);
+    setNotice('');
     try {
-      const clip = await navigator.clipboard.readText();
-      if (clip) setText(clip);
+      const clip = (await navigator.clipboard.readText()).trim();
+      if (!clip) {
+        setNotice('Copy the recipe text first.');
+      } else if (isSharedLink(clip)) {
+        setNotice(linkHint);
+      } else if (quick) {
+        try {
+          await startReview(clip, 'shared');
+        } catch (error) {
+          setText(clip);
+          setNotice(toUserMessage(error, 'Check the pasted text below.'));
+        }
+      } else setText(clip);
     } catch {
-      toast('Your browser does not allow reading the clipboard here. Long-press the text field and choose Paste.', 'info');
+      setNotice('Long-press the field below and choose Paste, then tap Read recipe.');
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
     <div className="space-y-3">
-      <p className="text-[15px] text-ink-2">
-        Paste a recipe below. Read recipe works on your device. For messy text, try Read with AI. You can review either result before saving.
+      <div className="card space-y-2 p-4">
+        <h2 className="font-semibold">From ChatGPT</h2>
+        <p className="text-[14px] text-ink-2">
+          Copy the recipe answer or share the selected text with Recipes on Android. Check the recipe before saving.
+        </p>
+        {typeof navigator.clipboard?.readText === 'function' && (
+          <Button variant="soft" icon={<ClipboardPaste className="size-4" />} disabled={busy} onClick={() => void pasteFromClipboard(true)}>
+            Paste from ChatGPT
+          </Button>
+        )}
+        <LinkInstructions />
+      </div>
+      {notice && <Notice tone="warn">{notice}</Notice>}
+      <p className="text-[14px] text-ink-2">
+        Read recipe works on your device. Read with AI sends the pasted text to Cloudflare.
       </p>
       <textarea
-        className="field min-h-[45dvh] font-mono text-[14px] leading-relaxed"
+        className="field min-h-[30dvh] font-mono text-[14px] leading-relaxed"
         placeholder={'Pancakes\n4 servings\n\nIngredients\n250 g flour\n500 ml milk\n2 eggs\n\nInstructions\n1. Whisk everything together…'}
         aria-label="Recipe text"
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => { setText(e.target.value); setNotice(''); }}
       />
       <div className="flex flex-wrap gap-2">
         {typeof navigator.clipboard?.readText === 'function' && (
@@ -115,7 +185,7 @@ function PasteImport() {
           icon={<ScanText className="size-5" />}
           onClick={() => {
             setBusy(true);
-            startReview(text, null)
+            startReview(text, 'paste')
               .then(() => writeSession(PASTE_KEY, ''))
               .catch((err: unknown) => toast(toUserMessage(err, 'The text could not be read. Your text has been kept; try again.'), 'error'))
               .finally(() => setBusy(false));
@@ -226,7 +296,7 @@ function ScreenshotImport() {
     setBusy(true);
     try {
       const cover = shots.find((s) => s.id === coverId)?.file ?? null;
-      await startReview(text, cover);
+      await startReview(text, 'ocr', cover);
       // Screenshots are not kept unless one was chosen as the cover image.
       shots.forEach((s) => URL.revokeObjectURL(s.url));
       setShots([]);
@@ -356,6 +426,7 @@ function ScreenshotImport() {
 
 export default function ImportPage() {
   const [tab, setTab] = useState<Tab>('paste');
+  const { query } = useRoute();
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Add recipe" />
@@ -376,7 +447,7 @@ export default function ImportPage() {
       </div>
       {/* Both stay mounted so switching tabs never discards input. */}
       <div hidden={tab !== 'paste'}>
-        <PasteImport />
+        <PasteImport incoming={query.get('text')} issue={query.get('share')} />
       </div>
       <div hidden={tab !== 'screenshots'}>
         <ScreenshotImport />

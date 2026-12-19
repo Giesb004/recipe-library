@@ -127,6 +127,69 @@ try {
     await shot('01-empty-library');
   });
 
+  await scenario('Open ChatGPT links, accept Android text shares offline and paste from clipboard', async () => {
+    const mobile = await browser.newContext({ viewport: { width: 360, height: 800 } });
+    const chat = await mobile.newPage();
+    chat.setDefaultTimeout(9000);
+    const text = '## Bananenpannenkoeken (2 personen)\n\n**Ingrediënten**\n- 1 banaan\n- 2 eieren\n\n**Bereiding**\n1. Prak de banaan en klop de eieren erdoor.\n2. Bak beide kanten gaar.';
+    const share = async (value) => {
+      await chat.evaluate(async (value) => {
+        const manifest = await (await fetch(document.querySelector('link[rel="manifest"]').href)).json();
+        const target = manifest.share_target;
+        const form = document.createElement('form');
+        form.action = target.action;
+        form.method = target.method;
+        form.enctype = target.enctype;
+        const input = document.createElement('textarea');
+        input.name = target.params.text;
+        input.value = value;
+        form.append(input);
+        document.body.append(form);
+        form.submit();
+      }, value);
+    };
+    try {
+      await chat.goto(APP + '#/import?text=' + encodeURIComponent(text));
+      await chat.getByRole('heading', { name: 'Review import' }).waitFor();
+      assert(await chat.locator('#recipe-title').inputValue() === 'Bananenpannenkoeken', 'title from fragment');
+      assert(!chat.url().includes('text='), 'removed recipe fragment');
+      await chat.getByRole('button', { name: 'Save recipe' }).click();
+      await chat.getByRole('heading', { name: 'Bananenpannenkoeken' }).waitFor();
+      await chat.evaluate(() => navigator.serviceWorker.ready);
+      await chat.reload();
+      await chat.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await mobile.setOffline(true);
+      await share('https://chatgpt.com/share/example');
+      await chat.getByText(/This is a conversation link/).waitFor();
+      await share(text.replace('Bananenpannenkoeken', 'Banaan en ei'));
+      await chat.getByRole('heading', { name: 'Review import' }).waitFor();
+      assert(await chat.locator('#recipe-title').inputValue() === 'Banaan en ei', 'offline POST review');
+      await chat.getByRole('button', { name: 'Cancel' }).first().click();
+      await chat.getByRole('button', { name: 'Discard' }).click();
+      await mobile.setOffline(false);
+      await chat.goto(APP + '#/settings?section=storage');
+      await chat.getByText(/1,000 similar recipes/).waitFor();
+      await chat.screenshot({path: join(OUT, 'storage-estimate.png')});
+      await mobile.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+      await chat.goto(APP + '#/import');
+      await chat.getByRole('button', { name: 'Paste from ChatGPT' }).waitFor();
+      await chat.screenshot({path: join(OUT, 'paste-chat.png')});
+      await chat.getByText('Get a save link in ChatGPT').click();
+      await chat.getByRole('button', { name: 'Copy prompt' }).click();
+      await chat.getByText(/Prompt copied/).waitFor();
+      assert((await chat.evaluate(() => navigator.clipboard.readText())).includes(APP + '#/import?text='), 'prompt uses installed app URL');
+      await chat.evaluate((value) => navigator.clipboard.writeText(value), text);
+      await chat.getByRole('button', { name: 'Paste from ChatGPT' }).click();
+      await chat.getByRole('heading', { name: 'Review import' }).waitFor();
+      assert(await chat.locator('#recipe-title').inputValue() === 'Bananenpannenkoeken', 'clipboard review');
+    } catch (error) {
+      await chat.screenshot({path: join(OUT, 'chat-error.png')});
+      throw error;
+    } finally {
+      await mobile.close();
+    }
+  });
+
   await scenario('1. Import a recipe from pasted text', async () => {
     await go('/import');
     await page.getByLabel('Recipe text').fill(PASTED);

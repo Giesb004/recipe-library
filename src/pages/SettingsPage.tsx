@@ -40,7 +40,7 @@ import { BackupError } from '../lib/backup';
 import { toUserMessage } from '../lib/errors';
 import { downloadOcrAssets, isOcrAvailableOffline, removeOcrAssets } from '../lib/ocr';
 import { useRoute } from '../lib/router';
-import { formatBytes, getStorageInfo, requestPersistentStorage, type StorageInfo } from '../lib/storage';
+import { formatBytes, getStorageInfo, recipeSizeEstimate, requestPersistentStorage, type StorageInfo } from '../lib/storage';
 import type { ThemePreference } from '../types';
 
 function Section({ id, title, icon, children }: { id?: string; title: string; icon: ReactNode; children: ReactNode }) {
@@ -68,19 +68,40 @@ function downloadBlob(blob: Blob, fileName: string) {
 
 function StorageSection() {
   const [info, setInfo] = useState<StorageInfo | null>(null);
+  const library = useLiveQuery(async () => {
+    const count = await db.recipes.count();
+    const sample = await db.recipes.orderBy('createdAt').reverse().limit(100).toArray();
+    const ids = new Set(sample.flatMap((recipe) => recipe.imageId ? [recipe.imageId] : []));
+    const images = await db.images.bulkGet([...ids]);
+    return { count, sampleCount: sample.length, estimate: recipeSizeEstimate(sample, images.map((image) => image?.size ?? 0)) };
+  }, []);
   const { toast } = useFeedback();
   const refresh = useCallback(() => void getStorageInfo().then(setInfo), []);
   useEffect(refresh, [refresh]);
   const pct = info?.usage !== null && info?.quota ? (info.usage as number) / info.quota : null;
   return (
     <Section id="storage" title="Storage on this device" icon={<HardDrive className="size-5" />}>
+      {library && (
+        <div className="space-y-1">
+          <p className="text-[15px] font-medium">{library.count.toLocaleString()} saved {library.count === 1 ? 'recipe' : 'recipes'}</p>
+          {library.estimate && (
+            <p className="text-[14px] text-ink-2">
+              1,000 similar recipes would take about <strong>{formatBytes(library.estimate.perThousand)}</strong>
+              {library.estimate.textPerThousand !== library.estimate.perThousand && (
+                <> ({formatBytes(library.estimate.textPerThousand)} without cover photos)</>
+              )}. Based on {library.sampleCount === 1 ? 'one recipe' : 'your latest ' + library.sampleCount + ' recipes'}, excluding database overhead.
+            </p>
+          )}
+          <p className="text-[13px] text-ink-3">No fixed recipe limit. Available space depends on your browser and device.</p>
+        </div>
+      )}
       {info && !info.supported ? (
         <p className="text-[14px] text-ink-2">This browser does not report storage details.</p>
       ) : (
         <>
           <div>
             <div className="mb-1.5 flex justify-between text-[14px]">
-              <span className="text-ink-2">Used</span>
+              <span className="text-ink-2">Browser storage used</span>
               <span className="font-medium tabular-nums">
                 {formatBytes(info?.usage ?? null)}
                 {info?.quota ? <span className="text-ink-3"> of {formatBytes(info.quota)}</span> : null}

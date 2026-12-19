@@ -37,3 +37,15 @@ export function formatBytes(bytes: number | null): string {
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
   return `${(bytes / 1024 / 1024 / 1024).toFixed(2)} GB`;
 }
+
+/** Content size, independent of browser-specific database overhead and compression. */
+export function recipeSizeEstimate(recipes: readonly object[], coverBytes: number[]) {
+  if (!recipes.length) return null;
+  const encoder = new TextEncoder();
+  const text = recipes.reduce((sum, recipe) => sum + encoder.encode(JSON.stringify(recipe)).length, 0);
+  const photos = coverBytes.reduce((sum, size) => sum + size, 0);
+  return {
+    perThousand: Math.round((text + photos) * 1000 / recipes.length),
+    textPerThousand: Math.round(text * 1000 / recipes.length),
+  };
+}
