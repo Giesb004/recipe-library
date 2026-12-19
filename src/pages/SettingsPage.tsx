@@ -519,6 +519,8 @@ function ResetSection() {
 
 export function SettingsPage() {
   const [theme, setTheme] = useTheme();
+  const [aiCode, setAiCode] = useSetting('aiImportCode', '');
+  const { toast } = useFeedback();
   const route = useRoute();
   const section = route.query.get('section');
   useEffect(() => {
@@ -544,6 +546,16 @@ export function SettingsPage() {
         <BackupSection />
         <StorageSection />
         <OcrSection />
+        <Section title="AI import" icon={<ShieldCheck className="size-5" />}>
+          <p className="text-[14px] text-ink-2">
+            Only Read with AI sends selected photos or pasted text to Cloudflare. The private import code is excluded from backups.
+          </p>
+          {aiCode && (
+            <Button onClick={() => void setAiCode('').then(() => toast('Import code removed.')).catch(() => toast('Could not remove the code.', 'error'))}>
+              Forget import code
+            </Button>
+          )}
+        </Section>
         <CategoriesSection />
         <InstallSection />
         <Section title="About" icon={<Info className="size-5" />}>
@@ -551,7 +563,7 @@ export function SettingsPage() {
             <dt className="text-ink-3">Version</dt>
             <dd>{__APP_VERSION__}</dd>
             <dt className="text-ink-3">Data</dt>
-            <dd>Stored only on this device. No accounts, no tracking, no servers.</dd>
+            <dd>Recipes are stored on this device. AI import is optional and requires internet.</dd>
           </dl>
         </Section>
         <ResetSection />

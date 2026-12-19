@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowUp, ClipboardPaste, Images, PenLine, ScanText, Sparkles, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowUp, ClipboardPaste, Images, PenLine, ScanText, WifiOff, X } from 'lucide-react';
+import { AiImport } from '../components/AiImport';
 import { db } from '../db/db';
 import { deleteDraft, saveDraft, saveImage } from '../db/repo';
 import { useFeedback } from '../components/feedback';
@@ -83,7 +84,7 @@ function PasteImport() {
   return (
     <div className="space-y-3">
       <p className="text-[15px] text-ink-2">
-        Paste a full recipe: title, servings, ingredients and steps. Stories, ads and comments are left out. You can check everything before saving.
+        Paste a recipe below. Read recipe works on your device. For messy text, try Read with AI. You can review either result before saving.
       </p>
       <textarea
         className="field min-h-[45dvh] font-mono text-[14px] leading-relaxed"
@@ -103,13 +104,15 @@ function PasteImport() {
             Clear
           </Button>
         )}
-        <div className="flex-1" />
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {text.trim() && !busy && <AiImport source={text} />}
         <Button
           variant="primary"
           size="lg"
           loading={busy}
           disabled={!text.trim()}
-          icon={<Sparkles className="size-5" />}
+          icon={<ScanText className="size-5" />}
           onClick={() => {
             setBusy(true);
             startReview(text, null)
@@ -241,7 +244,7 @@ function ScreenshotImport() {
   return (
     <div className="space-y-4">
       <p className="text-[15px] text-ink-2">
-        Add one or more screenshots of a single recipe, in reading order. Text is recognised on this device; nothing is uploaded.
+        Choose photos or screenshots of a written recipe in reading order. Read text works offline after setup. Read with AI sends up to three images to Cloudflare.
       </p>
 
       {!online && offlineReady === false && (
@@ -284,7 +287,7 @@ function ScreenshotImport() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Button icon={<Images className="size-5" />} onClick={() => fileRef.current?.click()} disabled={running}>
-          {shots.length ? 'Add more' : 'Choose screenshots'}
+          {shots.length ? 'Add more' : 'Choose photos'}
         </Button>
         <fieldset className="flex items-center gap-3 text-[14px]">
           <legend className="sr-only">Recognition languages</legend>
@@ -304,9 +307,12 @@ function ScreenshotImport() {
       </div>
 
       {shots.length > 0 && !running && (
-        <Button variant="primary" size="lg" className="w-full sm:w-auto" icon={<ScanText className="size-5" />} disabled={!langs.length} onClick={() => void run()}>
-          {text ? 'Read text again' : 'Read text'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="primary" size="lg" icon={<ScanText className="size-5" />} disabled={!langs.length} onClick={() => void run()}>
+            {text ? 'Read text again' : 'Read text'}
+          </Button>
+          <AiImport source={shots.map((shot) => shot.file)} cover={shots.find((shot) => shot.id === coverId)?.file} />
+        </div>
       )}
 
       {running && progress && (
@@ -338,7 +344,7 @@ function ScreenshotImport() {
           </label>
           {info && <p className="text-[13px] text-ink-3">{info}</p>}
           <div className="flex justify-end">
-            <Button variant="primary" size="lg" loading={busy} icon={<Sparkles className="size-5" />} disabled={!text.trim()} onClick={() => void proceed()}>
+            <Button variant="primary" size="lg" loading={busy} icon={<ScanText className="size-5" />} disabled={!text.trim()} onClick={() => void proceed()}>
               Read recipe
             </Button>
           </div>
@@ -361,7 +367,7 @@ export default function ImportPage() {
           onChange={setTab}
           options={[
             { value: 'paste', label: 'Paste text', icon: <ClipboardPaste className="size-4" aria-hidden /> },
-            { value: 'screenshots', label: 'Screenshots', icon: <Images className="size-4" aria-hidden /> },
+            { value: 'screenshots', label: 'Photos & screenshots', icon: <Images className="size-4" aria-hidden /> },
           ]}
         />
         <Button variant="ghost" icon={<PenLine className="size-5" />} onClick={() => navigate('/new')}>

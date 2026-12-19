@@ -212,6 +212,18 @@ export async function saveDraft(draft: Omit<Draft, 'updatedAt'>): Promise<void> 
   await db.drafts.put({ ...draft, updatedAt: Date.now() });
 }
 
+// A network import may finish after another tab has started a different draft.
+export async function addImportDraft(draft: Omit<Draft, 'updatedAt' | 'key'>): Promise<void> {
+  try {
+    await db.drafts.add({ ...draft, key: 'import', updatedAt: Date.now() });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'ConstraintError') {
+      throw new UserFacingError('A pending import was found. Continue or discard it before importing another recipe.');
+    }
+    throw error;
+  }
+}
+
 export async function deleteDraft(key: string): Promise<void> {
   await db.drafts.delete(key);
 }

@@ -1,10 +1,10 @@
 # Recipe Library
 
-A personal recipe app that runs entirely in your browser. You can import recipes by pasting text or from screenshots (text recognition runs on your device), scale servings, cook step by step, plan weekly dinners and build shopping lists.
+A personal recipe app for Android, iOS and desktop. Paste text, import photos of written recipes, scale servings, cook step by step, plan dinners and make shopping lists.
 
-- **Free to host and run**: a static site on GitHub Pages, with no server, database, accounts or paid APIs.
-- **Private**: all data lives in your browser's IndexedDB on your device. Nothing is uploaded.
-- **Installable and offline**: a Progressive Web App for Android, iOS and desktop.
+- **Offline by default.** The app runs on GitHub Pages. Recipes and images stay in IndexedDB. Text parsing and local screenshot recognition need no API.
+- **Optional AI import.** Only **Read with AI → Send and review** sends the selected text or resized photos to a private, code-protected Cloudflare Worker. See [AI import](#ai-import) for privacy, configuration and usage limits.
+- **Installable.** The Progressive Web App works offline after setup.
 
 ---
 
@@ -124,6 +124,25 @@ For a user site (`<user>.github.io`) or a custom domain, set `BASE_PATH: /` in t
 
 Installed copies of the app keep the data of the URL they were installed from. If you change the URL, make a backup at the old address and restore it at the new one.
 
+## AI import
+
+In **Add recipe**, choose **Paste text** or **Photos & screenshots**. Paste up to 16,000 characters or select one to three photos of one written recipe in reading order. Choose **Read with AI**, enter the library's separate import code and tap **Send and review**. The app creates an editable draft. Verify ingredients, allergens, portions, timing and temperatures before saving. A photo of a finished dish alone is insufficient.
+
+The app re-encodes photos as JPEG with a maximum edge of 1,600 pixels. Each request is limited to 6 MiB. The Worker sends the selected input to Cloudflare Workers AI (Llama 4 Scout). The Worker does not log or persist the recipe. A request can still consume usage if you cancel after sending. **Read recipe** and **Read text** use the original local import paths.
+
+The optional **Remember code on this device** setting stores the import code in that browser's IndexedDB. Use only on trusted devices. **Settings → AI import → Forget import code** removes it. Backups exclude it. Never enter a Cloudflare password or API token here.
+
+### Worker maintenance
+
+The GitHub Pages deployment publishes only the front end. The independent Worker source is in `worker/`. The frontend endpoint is in `src/lib/aiImport.ts`. For a fork, change that endpoint and `APP_ORIGIN` in `worker/cloudflare.config.ts` to match your own deployment before use.
+
+1. Run `npm ci` in the project root and `npm ci` in `worker/`. Run `npm run build` inside `worker/` to build the Worker.
+2. Use a random private import code of 24 URL-safe characters (18 random bytes encoded as base64url). Store **only the lowercase SHA-256 hex digest of the code without a trailing newline** as the Worker secret `IMPORT_KEY_HASH`. Store the original in a password manager. Rotate the secret to revoke old codes. No Cloudflare credentials belong in the site bundle.
+3. Deploy with the Cloudflare CLI from the worker directory or the Workers API with the AI, rate limit, origin and secret bindings in the configuration. The Worker rejects requests if a required binding is missing. The rate limiter allows six imports per minute per Cloudflare location.
+4. Verify that a POST to `/api/recognize` from the configured origin requires the code. Run the tests from the project root with `npm test` and `npm run e2e`. The latter mocks inference and can use a system Chromium via `CHROMIUM_PATH`.
+
+On [Workers Free](https://developers.cloudflare.com/workers-ai/platform/pricing/), the daily AI allowance is shared across the account. Above the free quota the request fails and local import remains available. Workers Paid has different billing rules.
+
 ## Installing the app
 
 **Android (Chrome, Edge, Samsung Internet)**
@@ -185,7 +204,7 @@ The app asks the browser for persistent storage (`navigator.storage.persist()`) 
 - **Browser storage is not a backup.** Clearing site data, uninstalling the browser, or losing the device deletes your library. Safari can remove data of websites (not installed home-screen apps) that have not been used for a while. Install the app and export backups regularly.
 - **No sync between devices.** This is by design: there is no server. To move data, export a backup on one device and restore it on the other.
 - **Text recognition** quality depends on the screenshot: sharp, uncropped text on a plain background works best. HEIC photos are not supported (screenshots are PNG or JPEG). OCR uses a lot of memory on very old phones. Offline OCR has been verified in Chromium. Safari stores the files in the same way, but has not been tested here on a real iPhone.
-- **Parsing is rule-based.** It handles common Dutch and English layouts well, but unusual layouts, several recipes on one page, or heavily formatted text may need manual corrections in the preview. Only Dutch and English are recognised for parsing and OCR. Other languages can still be pasted and edited manually.
+- **Local parsing is rule-based.** It handles common Dutch and English layouts well, but unusual layouts, several recipes on one page, or heavily formatted text may need manual corrections in the preview. Only Dutch and English are recognised for parsing and OCR. Other languages can still be pasted and edited manually.
 - **Conversions**: cups use the US cup (236.6 ml) and fluid ounces the US fl oz. Pints, quarts and gallons are flagged instead of converted. Nothing is converted from volume to weight. Word forms are not adjusted when scaling ("1 uien").
 - **Wake lock** needs browser support (Chrome, Edge, Safari 16.4+). Elsewhere the screen may dim, and cooking mode says so.
 - **Web Share** (share list, save backup to Files) is only offered where the browser supports it. Otherwise use copy or download.

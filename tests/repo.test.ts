@@ -1,7 +1,9 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { unzipSync, strFromU8 } from 'fflate';
 import { db } from '../src/db/db';
 import {
+  addImportDraft,
   addManualShoppingItem,
   addRecipesToShoppingList,
   addToPlan,
@@ -120,5 +122,20 @@ describe('backup restore', () => {
     (backup.content.mealPlan as unknown[]).push({ id: undefined });
     await expect(restoreReplace(backup)).rejects.toBeTruthy();
     expect((await db.recipes.toArray()).map((r) => r.title).sort()).toEqual(['Pasta', 'Tomatensoep']);
+  });
+});
+
+describe('AI import privacy and concurrent edits', () => {
+  it('keeps the import code out of the exported ZIP', async () => {
+    await db.settings.put({ key: 'aiImportCode', value: 'sample-private-code' });
+    const { blob } = await exportBackup('test');
+    const files = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+    expect(strFromU8(files['data.json'])).not.toContain('sample-private-code');
+  });
+
+  it('preserves a draft started while waiting for the network', async () => {
+    await addImportDraft({ recipe: soup(), warnings: [], sourceText: null });
+    await expect(addImportDraft({ recipe: pasta(), warnings: [], sourceText: null })).rejects.toThrow(/pending import/);
+    expect((await db.drafts.get('import'))?.recipe.title).toBe('Tomatensoep');
   });
 });

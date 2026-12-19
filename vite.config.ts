@@ -73,7 +73,7 @@ export default defineConfig({
         id: base,
         name: 'Recipe Library',
         short_name: 'Recipes',
-        description: 'Your personal recipe library, week planner and shopping list. Works offline; your data stays on your device.',
+        description: 'Your personal recipe library, week planner and shopping list. Works offline with optional online AI import.',
         lang: 'en',
         start_url: base,
         scope: base,

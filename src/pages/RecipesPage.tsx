@@ -142,7 +142,7 @@ export function RecipesPage() {
             </Button>
           }
         >
-          Paste a recipe, import it from screenshots, or write one yourself. Everything stays on this device.
+          Paste text, add a photo of a recipe, or write your own. Choose local import or optional AI recognition.
         </EmptyState>
       ) : (
         <>

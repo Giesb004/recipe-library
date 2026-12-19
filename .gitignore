@@ -7,3 +7,6 @@ coverage
 test-results
 dist-e2e-v1
 dist-e2e-v2
+.cloudflare
+.dev.vars*
+.env*

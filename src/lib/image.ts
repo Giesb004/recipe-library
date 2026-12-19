@@ -64,6 +64,23 @@ export interface ProcessedImage {
 
 /** Resizes very large images and re-encodes them compactly (WebP, falling back to JPEG). */
 export async function processCoverImage(file: Blob): Promise<ProcessedImage> {
+  return resizeImage(file, 'image/webp');
+}
+
+/** A fresh JPEG strips metadata and gives the vision model a consistent format. */
+export async function recipePhoto(file: File): Promise<string> {
+  const problem = validateImageFile(file);
+  if (problem) throw new UserFacingError(problem);
+  const { blob } = await resizeImage(file, 'image/jpeg');
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new UserFacingError('Could not prepare this photo.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function resizeImage(file: Blob, format: 'image/webp' | 'image/jpeg'): Promise<ProcessedImage> {
   const decoded = await decode(file);
   try {
     const scale = Math.min(1, COVER_MAX_EDGE / Math.max(decoded.width, decoded.height));
@@ -74,12 +91,16 @@ export async function processCoverImage(file: Blob): Promise<ProcessedImage> {
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new UserFacingError('Your browser could not process this image.');
+    if (format === 'image/jpeg') {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, width, height);
+    }
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(decoded.source, 0, 0, width, height);
 
-    let blob = await canvasToBlob(canvas, 'image/webp', 0.82);
+    let blob = await canvasToBlob(canvas, format, format === 'image/jpeg' ? 0.9 : 0.82);
     // Some browsers (older Safari) silently return PNG for WebP requests.
-    if (!blob || blob.type !== 'image/webp') blob = await canvasToBlob(canvas, 'image/jpeg', 0.85);
+    if (!blob || blob.type !== format) blob = await canvasToBlob(canvas, 'image/jpeg', 0.85);
     if (!blob) throw new UserFacingError('Your browser could not compress this image.');
     canvas.width = 0;
     canvas.height = 0;

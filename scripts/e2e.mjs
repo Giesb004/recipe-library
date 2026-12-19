@@ -53,7 +53,7 @@ function assert(cond, msg) {
   if (!cond) throw new Error(`Assertion failed: ${msg}`);
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, acceptDownloads: true });
 const page = await context.newPage();
 page.on('dialog', (d) => void d.accept()); // window.confirm for "discard changes"
@@ -273,6 +273,62 @@ try {
     const cached = await page.evaluate(async () => (await (await caches.open('ocr-assets')).keys()).length);
     assert(cached >= 4, `OCR files cached for offline use after the first online run (${cached})`);
     await shot('07-ocr-detail');
+  });
+
+  await scenario('AI requires confirmation, preserves failed input and opens editable text and photo drafts', async () => {
+    // Separate storage so these synthetic drafts never affect the library tests.
+    const ai = await browser.newPage({ viewport: { width: 360, height: 800 }, serviceWorkers: 'block' });
+    const requests = [];
+    await ai.route('**/api/recognize', async (route) => {
+      const request = route.request();
+      requests.push(request.postDataJSON());
+      await route.fulfill({
+        status: requests.length === 1 ? 401 : 200,
+        headers: { 'Access-Control-Allow-Origin': ORIGIN },
+        json: {
+          title: 'Pannenkoeken', servings: 4, prepTime: 0, cookTime: 15, totalTime: 0,
+          groups: [{ name: '', ingredients: ['250 g bloem', '500 ml melk'] }],
+          steps: ['Meng het beslag.', 'Bak in de pan.'], notes: '',
+        },
+      });
+    });
+    try {
+      await ai.goto(APP + '#/import');
+      const read = ai.getByRole('button', { name: 'Read with AI' });
+      const send = ai.getByRole('button', { name: 'Send and review' });
+      const code = ai.getByLabel('Private import code');
+      await ai.getByLabel('Recipe text').fill('Pannenkoeken');
+      await read.click();
+      await ai.getByRole('button', { name: 'Cancel' }).click();
+      assert(requests.length === 0, 'no upload before explicit consent');
+      await read.click();
+      await code.fill('wrong-code');
+      await send.click();
+      await ai.getByRole('alert').getByText(/Check your private import code/).waitFor();
+      assert((await ai.getByLabel('Recipe text').inputValue()) === 'Pannenkoeken', 'kept source after failure');
+      await code.fill('sample-code-for-mock');
+      await ai.getByLabel(/Remember code/).check();
+      await ai.screenshot({ path: join(OUT, 'ai-confirmation.png') });
+      await send.click();
+      await ai.getByRole('heading', { name: 'Review import' }).waitFor();
+      assert(requests[1].text === 'Pannenkoeken' && !requests[1].photos, 'only selected text');
+      assert(await ai.locator('#recipe-title').inputValue() === 'Pannenkoeken', 'AI result editable');
+      await ai.locator('#recipe-title').fill('Pannenkoeken met melk');
+      await ai.getByRole('button', { name: 'Save recipe' }).click();
+      await ai.getByRole('heading', { name: 'Pannenkoeken met melk' }).waitFor();
+      await ai.goto(APP + '#/import');
+      await ai.getByRole('radio', { name: /Photos/ }).click();
+      await ai.locator('input[type=file][multiple]').setInputFiles([join(OUT, 'shot-a.png'), join(OUT, 'shot-b.png')]);
+      await read.click();
+      assert((await code.inputValue()) === 'sample-code-for-mock', 'remembered code');
+      await send.click();
+      await ai.getByRole('heading', { name: 'Review import' }).waitFor();
+      assert(requests[2].photos.length === 2 && !requests[2].text, 'only ordered photos');
+      assert(requests[2].photos.every((photo) => photo.startsWith('data:image/jpeg;base64,')), 'resized JPEG');
+      await ai.getByText(/AI can misread/).waitFor();
+    } finally {
+      await ai.close();
+    }
   });
 
   await scenario('Duplicate detection asks before saving', async () => {
