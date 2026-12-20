@@ -35,6 +35,13 @@ export interface Step {
   text: string;
 }
 
+export interface CoverCredit {
+  title: string;
+  artist: string;
+  sourceUrl: string;
+  license: string;
+}
+
 export interface Recipe {
   id: string;
   schemaVersion: number;
@@ -51,6 +58,8 @@ export interface Recipe {
   notes: string;
   /** Reference to a row in the images table. */
   imageId: string | null;
+  /** Attribution for a cover selected from Wikimedia Commons. */
+  coverCredit?: CoverCredit;
   categories: string[];
   tags: string[];
   favorite: boolean;

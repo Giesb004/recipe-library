@@ -5,6 +5,7 @@
  */
 import type { Ingredient, IngredientGroup, Recipe, RecipeLanguage, Step } from '../types';
 import { RECIPE_SCHEMA_VERSION } from '../types';
+import { normalizeCoverCredit } from './coverCredit';
 import { createId } from './ids';
 
 type Obj = Record<string, unknown>;
@@ -79,6 +80,8 @@ export function normalizeRecipe(value: unknown): Recipe | null {
   if (!id) return null;
   const now = Date.now();
   const createdAt = num(value.createdAt) ?? now;
+  const imageId = strOrNull(value.imageId);
+  const credit = imageId ? normalizeCoverCredit(value.coverCredit) : undefined;
   return {
     id,
     schemaVersion: RECIPE_SCHEMA_VERSION,
@@ -91,7 +94,8 @@ export function normalizeRecipe(value: unknown): Recipe | null {
     ingredientGroups: normalizeGroups(value),
     steps: normalizeSteps(value.steps),
     notes: str(value.notes),
-    imageId: strOrNull(value.imageId),
+    imageId,
+    ...(credit && { coverCredit: credit }),
     categories: strArray(value.categories),
     tags: strArray(value.tags),
     favorite: value.favorite === true,

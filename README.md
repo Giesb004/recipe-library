@@ -40,6 +40,12 @@ A personal recipe app for Android, iOS and desktop. Paste text, import photos of
 | PWA | Manifest, maskable icons, standalone mode, offline app shell, an update prompt, and install instructions per platform. OCR files are cached for offline use only after they have been downloaded. |
 | Settings | Light, dark or system theme. Storage usage and persistent-storage status. Backup and restore. OCR offline download. Category management. Install help, app version, and a full reset with typed confirmation. |
 
+### Find a cover photo
+
+In **Review import** or **Edit recipe**, tap **Cover image → Find photo**. The app searches [Wikimedia Commons](https://commons.wikimedia.org/) using the title. Edit the search if needed. The search sends only that term and needs an internet connection. Photos with supported Creative Commons licences are available without an account or paid API.
+
+Select a photo to save a compressed copy alongside the recipe. It works offline and travels with cloud and ZIP backups. Its attribution links to the original and the licence.
+
 ### Save a recipe from ChatGPT
 
 - Copy the answer in ChatGPT, open **+ → Paste from ChatGPT**, check the ingredients and steps, then tap **Save recipe**. If the browser blocks clipboard access, paste into the text box and tap **Read recipe**.

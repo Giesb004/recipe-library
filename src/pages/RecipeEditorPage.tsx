@@ -1,11 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AlertTriangle, Camera, ChevronDown, FileText, ImagePlus, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Camera, ChevronDown, FileText, ImagePlus, Loader2, Plus, Search, Trash2, X } from 'lucide-react';
 import { db } from '../db/db';
 import { deleteDraft, findDuplicatesFor, getSetting, saveDraft, saveImage, saveRecipe, setSetting } from '../db/repo';
 import { IngredientGroupsEditor } from '../components/editor/IngredientEditor';
 import { StepsEditor } from '../components/editor/StepsEditor';
 import { useFeedback } from '../components/feedback';
+import { CoverAttribution } from '../components/CoverAttribution';
+import { CoverSearchDialog } from '../components/CoverSearchDialog';
 import { Button, Chip, EmptyState, IconButton, Notice, PageHeader, cx } from '../components/ui';
 import { useImageUrl } from '../hooks/useImageUrl';
 import { toUserMessage } from '../lib/errors';
@@ -13,7 +15,7 @@ import { ACCEPT_ATTRIBUTE, validateImageFile } from '../lib/image';
 import { emptyRecipe } from '../lib/recipeParser';
 import { goBack, Link, navigate, setNavigationGuard } from '../lib/router';
 import { requestPersistentStorage } from '../lib/storage';
-import type { Recipe, RecipeLanguage } from '../types';
+import type { CoverCredit, Recipe, RecipeLanguage } from '../types';
 
 type Mode = 'new' | 'edit' | 'import';
 
@@ -57,9 +59,14 @@ function MinutesField({ label, value, onChange }: { label: string; value: number
   );
 }
 
-function CoverImageField({ imageId, onChange }: { imageId: string | null; onChange: (id: string | null) => void }) {
+function CoverImageField({ recipe, onChange }: {
+  recipe: Recipe;
+  onChange: (id: string | null, credit?: CoverCredit) => void;
+}) {
+  const { imageId, coverCredit, title } = recipe;
   const url = useImageUrl(imageId);
   const [busy, setBusy] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const { toast } = useFeedback();
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
@@ -87,27 +94,42 @@ function CoverImageField({ imageId, onChange }: { imageId: string | null; onChan
     <div>
       <input ref={fileRef} type="file" accept={ACCEPT_ATTRIBUTE} className="sr-only" tabIndex={-1} onChange={(e) => void handle(e.target.files?.[0])} />
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} onChange={(e) => void handle(e.target.files?.[0])} />
-      {url ? (
-        <div className="relative overflow-hidden rounded-2xl bg-surface-2">
-          <img src={url} alt="Cover" className="max-h-64 w-full object-cover" />
-          <div className="absolute right-2 bottom-2 flex gap-2">
-            <Button size="sm" className="bg-surface/90 backdrop-blur" loading={busy} icon={<ImagePlus className="size-4" />} onClick={() => fileRef.current?.click()}>
-              Replace
-            </Button>
-            <Button size="sm" className="bg-surface/90 backdrop-blur" icon={<Trash2 className="size-4" />} onClick={() => onChange(null)}>
-              Remove
-            </Button>
+      {url && (
+        <div className="mb-3 overflow-hidden rounded-2xl bg-surface-2">
+          <div className="relative">
+            <img src={url} alt="Cover" className="max-h-64 w-full object-cover" />
+            <div className="absolute right-2 bottom-2 flex gap-2">
+              <Button size="sm" className="bg-surface/90 backdrop-blur" loading={busy} icon={<ImagePlus className="size-4" />} onClick={() => fileRef.current?.click()}>
+                Replace
+              </Button>
+              <Button size="sm" className="bg-surface/90 backdrop-blur" icon={<Trash2 className="size-4" />} disabled={busy} onClick={() => onChange(null)}>
+                Remove
+              </Button>
+            </div>
           </div>
+          {coverCredit && <CoverAttribution credit={coverCredit} />}
         </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button loading={busy} icon={<ImagePlus className="size-5" />} onClick={() => fileRef.current?.click()}>
-            Choose photo
-          </Button>
-          <Button icon={<Camera className="size-5" />} disabled={busy} onClick={() => cameraRef.current?.click()}>
-            Take photo
-          </Button>
-        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="soft" icon={<Search className="size-5" />} disabled={busy} onClick={() => setSearchOpen(true)}>
+          Find photo
+        </Button>
+        {!url && (
+          <>
+            <Button loading={busy} icon={<ImagePlus className="size-5" />} onClick={() => fileRef.current?.click()}>
+              Choose photo
+            </Button>
+            <Button icon={<Camera className="size-5" />} disabled={busy} onClick={() => cameraRef.current?.click()}>
+              Take photo
+            </Button>
+          </>
+        )}
+      </div>
+      {searchOpen && (
+        <CoverSearchDialog title={title.trim().slice(0, 120)} onClose={() => setSearchOpen(false)} onSelect={(id, credit) => {
+          onChange(id, credit);
+          setSearchOpen(false);
+        }} />
       )}
     </div>
   );
@@ -496,7 +518,7 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
         </Section>
 
         <Section title="Cover image">
-          <CoverImageField imageId={r.imageId} onChange={(imageId) => update({ imageId })} />
+          <CoverImageField recipe={r} onChange={(imageId, coverCredit) => update({ imageId, coverCredit })} />
         </Section>
 
         <Section title="Ingredients">

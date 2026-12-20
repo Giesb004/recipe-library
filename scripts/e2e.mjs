@@ -190,6 +190,88 @@ try {
     }
   });
 
+  await scenario('Find a licensed cover during import and keep it available offline', async () => {
+    const mobile = await browser.newContext({ viewport: { width: 360, height: 800 } });
+    const cover = await mobile.newPage();
+    const requests = [];
+    const thumbnail = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/test.png';
+    const source = 'https://commons.wikimedia.org/wiki/File:Tomato_soup.png';
+    const data = await cover.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 120;
+      canvas.height = 80;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#db4125';
+      ctx.fillRect(0, 0, 120, 80);
+      return canvas.toDataURL().split(',')[1];
+    });
+    await cover.route('https://commons.wikimedia.org/w/api.php?**', (route) => {
+      const query = new URL(route.request().url()).searchParams.get('gsrsearch');
+      requests.push(query);
+      const photo = {
+        mime: 'image/png',
+        thumburl: thumbnail,
+        descriptionurl: source,
+        extmetadata: {
+          ObjectName: { value: 'Tomato soup' },
+          Artist: { value: '<a href="/wiki/User:Example">Example Photographer</a>' },
+          LicenseShortName: { value: 'CC BY-SA 4.0' },
+          LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0' },
+        },
+      };
+      return route.fulfill({
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        json: query.startsWith('tomato soup') ? {
+          query: {
+            pages: [
+              { title: 'File:Excluded.png', index: 1, imageinfo: [{ ...photo, descriptionurl: source.replace('Tomato_soup', 'Excluded'), extmetadata: { ...photo.extmetadata, ObjectName: { value: 'Excluded' }, Restrictions: { value: 'restrictions' } } }] },
+              { title: 'File:Tomato soup.png', index: 2, imageinfo: [photo] },
+            ],
+          },
+        } : {},
+      });
+    });
+    await cover.route(thumbnail, (route) => route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'image/png' },
+      body: Buffer.from(data, 'base64'),
+    }));
+
+    try {
+      const recipe = 'Tomatensoep\n2 personen\nIngrediënten\n2 tomaten\nBereiding\n1. Kook de tomaten.';
+      await cover.goto(APP + '#/import?text=' + encodeURIComponent(recipe));
+      await cover.getByRole('heading', { name: 'Review import' }).waitFor();
+      assert(requests.length === 0, 'photo search waits for user action');
+      await cover.getByRole('button', { name: 'Find photo', exact: true }).click();
+      await cover.getByText('No photos found.', { exact: false }).waitFor();
+      assert(requests[0] === 'Tomatensoep filetype:bitmap', 'only recipe title in search');
+      await cover.getByLabel('Search Wikimedia Commons').fill('tomato soup');
+      await cover.getByRole('button', { name: 'Search', exact: true }).click();
+      const result = cover.getByRole('button', { name: 'Use photo: Tomato soup' });
+      await result.waitFor();
+      assert(await cover.getByRole('button', { name: 'Use photo: Excluded' }).count() === 0, 'restricted photo excluded');
+      await result.click();
+      await cover.getByText(/Resized for cover/).waitFor();
+      await cover.getByRole('button', { name: 'Save recipe', exact: true }).click();
+      await cover.getByRole('heading', { name: 'Tomatensoep' }).waitFor();
+      await cover.evaluate(() => navigator.serviceWorker.ready);
+      await cover.reload();
+      await cover.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await mobile.setOffline(true);
+      await cover.reload();
+      await cover.getByText(/Example Photographer/).waitFor();
+      const credit = cover.getByRole('link', { name: 'Tomato soup', exact: true });
+      assert(await credit.getAttribute('href') === source, 'links to the original photo');
+      await cover.waitForFunction(() => Array.from(document.images).some((img) => img.src.startsWith('blob:') && img.naturalWidth > 0));
+      await cover.getByRole('button', { name: 'Edit recipe' }).click();
+      await cover.getByRole('button', { name: 'Remove', exact: true }).click();
+      await cover.getByRole('button', { name: 'Save recipe', exact: true }).click();
+      await cover.getByRole('heading', { name: 'Tomatensoep' }).waitFor();
+      assert(await cover.getByText(/Example Photographer/).count() === 0, 'credit removed with the photo');
+    } finally {
+      await mobile.close();
+    }
+  });
+
   await scenario('1. Import a recipe from pasted text', async () => {
     await go('/import');
     await page.getByLabel('Recipe text').fill(PASTED);

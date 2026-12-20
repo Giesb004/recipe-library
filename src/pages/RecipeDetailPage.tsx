@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { db } from '../db/db';
+import { CoverAttribution } from '../components/CoverAttribution';
 import {
   addRecipesToShoppingList,
   addToPlan,
@@ -233,6 +234,7 @@ export function RecipeDetailPage({ recipeId }: { recipeId: string }) {
       {imageUrl && (
         <div className="mb-5 overflow-hidden rounded-3xl bg-surface-2">
           <img src={imageUrl} alt="" className="max-h-[420px] w-full object-cover" />
+          {recipe.coverCredit && <CoverAttribution credit={recipe.coverCredit} />}
         </div>
       )}
 

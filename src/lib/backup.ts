@@ -221,6 +221,7 @@ export function validateLibraryRecords(data: unknown, imageIds: Set<string>, war
     if (recipe.imageId && !imageIds.has(recipe.imageId)) {
       warnings.push(`The cover image of "${recipe.title || 'Untitled'}" is missing from the backup and will be left empty.`);
       recipe.imageId = null;
+      delete recipe.coverCredit;
     }
     recipeIds.add(recipe.id);
     recipes.push(recipe);

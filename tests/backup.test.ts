@@ -30,6 +30,12 @@ async function sampleContent(): Promise<BackupContent> {
 describe('backup serialization', () => {
   it('round-trips all data including images', async () => {
     const content = await sampleContent();
+    content.recipes[0].coverCredit = {
+      title: 'Tomatensoep',
+      artist: 'Example Photographer',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Tomatensoep.jpg',
+      license: 'CC BY-SA 4.0',
+    };
     const zip = createBackupZip(content, '1.0.0');
     const files = unzipSync(zip);
     expect(Object.keys(files).sort()).toEqual(['data.json', 'images/' + content.images[0].meta.id + '.webp', 'manifest.json'].sort());
