@@ -38,6 +38,7 @@ import { useSetting } from '../hooks/useSetting';
 import { useTheme } from '../hooks/useTheme';
 import type { ConflictPolicy, ValidatedBackup } from '../lib/backup';
 import { BackupError } from '../lib/backup';
+import { downloadBlob } from '../lib/download';
 import { toUserMessage } from '../lib/errors';
 import { downloadOcrAssets, isOcrAvailableOffline, removeOcrAssets } from '../lib/ocr';
 import { useRoute } from '../lib/router';
@@ -54,17 +55,6 @@ function Section({ id, title, icon, children }: { id?: string; title: string; ic
       <div className="space-y-4">{children}</div>
     </section>
   );
-}
-
-function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 function StorageSection() {

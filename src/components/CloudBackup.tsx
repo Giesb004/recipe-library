@@ -2,15 +2,15 @@ import { liveQuery } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { FileKey, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { CLOUD_SETTING, account, fingerprint, restoreCloud, snapshot, uploadLibrary } from '../db/cloud';
-import { db } from '../db/db';
-import { checkCloudCode, cloudStorage } from '../lib/cloudStorage';
+import { account, disconnectCloud, exportCloudBackup, fingerprint, finishFirstUpload, restoreCloud, snapshot, uploadLibrary } from '../db/cloud';
+import { checkCloudCode, CloudConflictError, cloudStorage } from '../lib/cloudStorage';
+import { downloadBlob } from '../lib/download';
 import { toUserMessage, UserFacingError } from '../lib/errors';
 import { formatBytes } from '../lib/storage';
 import { useFeedback } from './feedback';
 import { Button, Notice } from './ui';
 
-type Status = { busy?: string; error?: string; queued?: boolean };
+type Status = { busy?: string; error?: string; queued?: boolean; conflict?: boolean };
 let status: Status = {};
 const changes = new EventTarget();
 function subscribe(fn: () => void) {
@@ -30,7 +30,10 @@ async function run(action: () => Promise<void>) {
     await action();
     report({});
   } catch (error) {
-    report({ error: toUserMessage(error, 'Could not complete the cloud backup. Check your connection and try again. Your local data is safe.') });
+    report({
+      error: toUserMessage(error, 'Could not complete the cloud backup. Check your connection and try again. Your local data is safe.'),
+      conflict: error instanceof CloudConflictError,
+    });
   }
 }
 
@@ -51,7 +54,7 @@ export function CloudBackup() {
     let retry = false;
     let revision = 0;
     const flush = () => {
-      if (!pending) return;
+      if (!pending || status.conflict) return;
       if (status.busy) {
         timer = window.setTimeout(flush, 1500);
         return;
@@ -118,6 +121,11 @@ export function CloudSettings() {
     const before = await snapshot();
     const localCount = before.recipes.length;
     const localData = Object.values(before).some((rows) => rows.length);
+    if (head && !current && await finishFirstUpload(key, head)) {
+      setCode('');
+      toast('Cloud backup is on.');
+      return;
+    }
     if (!head) {
       if (current) throw new UserFacingError('No cloud copy found. Your local library is unchanged.');
       if (!localData) throw new UserFacingError('This browser has no saved data. Open the app where your recipes are saved or add your first recipe, then connect.');
@@ -145,6 +153,29 @@ export function CloudSettings() {
     setCode('');
   });
 
+  const keepPhoneCopy = () => run(async () => {
+    if (!current) return;
+    const head = await (await cloudStorage(current.code)).head();
+    if (!head) throw new UserFacingError('No cloud backup was found. Your local library is safe.');
+    if (!await confirm({
+      title: 'Save the existing cloud backup',
+      message: `Download a ZIP of the cloud copy from ${new Date(head.updatedAt).toLocaleString()} before making this device’s library the active backup.`,
+      confirmLabel: 'Download cloud ZIP',
+    })) throw new CloudConflictError();
+
+    progress('Preparing cloud ZIP…');
+    const file = await exportCloudBackup(current.code, head, progress);
+    downloadBlob(file.blob, file.fileName);
+    if (!await confirm({
+      title: 'Back up this device’s library?',
+      message: 'Once the ZIP is saved in Downloads, continue to make the recipes, plans and lists on this device the active Cloudflare backup.',
+      confirmLabel: 'Back up this device',
+      danger: true,
+    })) throw new CloudConflictError();
+    await uploadLibrary(current.code, current, progress, head.version);
+    toast('Cloud backup is up to date.');
+  });
+
   return (
     <div className="space-y-3">
       <p className="text-[14px] text-ink-2">
@@ -152,20 +183,21 @@ export function CloudSettings() {
       </p>
       {current ? (
         <>
-          <Notice tone="success" icon={<ShieldCheck className="size-5" />}>
-            <strong>Automatic backup on</strong>
+          <Notice tone={status.conflict ? 'warn' : 'success'} icon={<ShieldCheck className="size-5" />}>
+            <strong>{status.conflict ? 'Automatic backup paused' : 'Automatic backup on'}</strong>
             <p>Last saved {new Date(current.updatedAt).toLocaleString()}</p>
             <p>{current.count} {current.count === 1 ? 'recipe' : 'recipes'} · {formatBytes(current.bytes)}</p>
           </Notice>
           <p className="text-[14px] text-ink-2">Changes upload while the app is open and online. Use your recovery code on a new phone to restore the latest copy.</p>
           <div className="flex flex-wrap gap-2">
             <Button icon={<RefreshCw className="size-4" />} variant="soft" disabled={!!busy} onClick={() => void save().then(() => {
-              if (!status.error) toast('Backup checked. No pending uploads.');
+              if (!status.error && !status.busy) toast('Cloud backup is up to date.');
             })}>Back up now</Button>
+            {status.conflict && <Button disabled={!!busy} onClick={() => void keepPhoneCopy()}>Keep this device’s copy</Button>}
             <Button disabled={!!busy} onClick={() => void connect()}>Restore from cloud</Button>
             <Button variant="ghost" disabled={!!busy} onClick={() => void run(async () => {
               if (!await confirm({ title: 'Disconnect this device?', message: 'Automatic backup will stop. Both copies are kept. Keep your recovery code to reconnect.', confirmLabel: 'Disconnect' })) return;
-              await db.settings.delete(CLOUD_SETTING);
+              await disconnectCloud();
               setCode('');
             })}>Disconnect</Button>
           </div>

@@ -20,7 +20,11 @@ export function checkCloudCode(input: string) {
   return code;
 }
 
-export const newerCopy = 'The cloud copy changed on another device. Automatic upload is paused. Download a ZIP of your local changes before restoring the cloud copy.';
+export class CloudConflictError extends UserFacingError {
+  constructor() {
+    super('The cloud backup differs from the last version this app confirmed. Both copies are kept. Choose Back up now to check again or keep this device’s copy.');
+  }
+}
 
 export async function cloudStorage(input: string) {
   const code = checkCloudCode(input);
@@ -36,7 +40,7 @@ export async function cloudStorage(input: string) {
       signal: AbortSignal.timeout(45000),
     });
     if (response.status === 401) throw new UserFacingError('This storage code was not recognised. Check the recovery file.');
-    if (response.status === 409) throw new UserFacingError(newerCopy);
+    if (response.status === 409) throw new CloudConflictError();
     if (response.status === 413) throw new UserFacingError('This upload is too large. Your previous cloud copy is safe.');
     if (!response.ok) throw new UserFacingError('Cloud storage is unavailable or has reached a limit. Keep a ZIP backup and try again later.');
     return response;

@@ -32,6 +32,7 @@ let commits = 0;
 let puts = 0;
 let requests = 0;
 let corrupt = false;
+let loseConfirmation = false;
 const device = async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 }, serviceWorkers: 'block' });
   page.setDefaultTimeout(9500);
@@ -50,6 +51,10 @@ const device = async () => {
     if (res.ok && method === 'POST') commits++;
     if (res.ok && method === 'PUT') puts++;
     const response = Buffer.from(await res.arrayBuffer());
+    if (res.ok && method === 'POST' && loseConfirmation) {
+      loseConfirmation = false;
+      return route.abort();
+    }
     if (corrupt && method === 'GET' && req.url().includes('/chunk')) response[15] ^= 1;
     await route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: response });
   });
@@ -117,11 +122,19 @@ try {
   await guest.reload();
   await guest.getByText('Koffie',{exact:true}).waitFor();
   console.log('Passed restoration in second browser, including planner and shopping list');
+  loseConfirmation = true;
   await addItem(owner,'Avocado');
   await waitForCommit(owner, 3);
+  await owner.goto(settings);
+  await owner.getByText(/Could not complete the cloud backup/).waitFor();
+  await owner.reload();
+  await button(owner, 'Back up now').click();
+  await owner.getByText('Cloud backup is up to date.').waitFor();
+  assert.equal(commits, 3);
+  console.log('Passed same-phone recovery after a lost upload confirmation and app restart');
   await addItem(guest,'Citroen');
   await guest.goto(settings);
-  await guest.getByText(/cloud copy changed/).waitFor();
+  await guest.getByText(/cloud backup differs/).waitFor();
   assert.equal(commits,3);
   corrupt = true;
   await button(guest,'Restore from cloud').click();
@@ -132,6 +145,20 @@ try {
   await guest.getByText('Citroen',{exact:true}).waitFor();
   assert.equal(commits,3);
   console.log('Passed stale writer rejection, tampered download and local rollback');
+  corrupt = false;
+  await guest.goto(settings);
+  await button(guest, 'Back up now').click();
+  await button(guest, 'Keep this device’s copy').click();
+  const download = guest.waitForEvent('download');
+  await button(guest, 'Download cloud ZIP').click();
+  assert.match((await download).suggestedFilename(), /^recipe-library-cloud-.*\.zip$/);
+  assert.equal(commits, 3);
+  await button(guest, 'Back up this device').click();
+  await guest.getByText('Cloud backup is up to date.').waitFor();
+  assert.equal(commits, 4);
+  await guest.goto(app+'shopping');
+  await guest.getByText('Citroen',{exact:true}).waitFor();
+  console.log('Passed exporting then keeping the phone copy without restoring');
 } catch (error) {
   for (const [i,page] of [owner,guest].entries()) if (page) {
     await page.screenshot({path:join(out,'cloud-failed-'+i+'.png')});
