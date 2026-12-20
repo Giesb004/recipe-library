@@ -209,7 +209,13 @@ export async function deleteCategory(name: string): Promise<void> {
 /* ------------------------------------------------------------------ */
 
 export async function saveDraft(draft: Omit<Draft, 'updatedAt'>): Promise<void> {
-  await db.drafts.put({ ...draft, updatedAt: Date.now() });
+  const updated = { ...draft, updatedAt: Date.now() };
+  if (draft.key !== 'import') {
+    await db.drafts.put(updated);
+    return;
+  }
+  // A delayed autosave must never recreate an import after it was saved or discarded.
+  await db.drafts.where('key').equals('import').and((current) => current.recipe.id === draft.recipe.id).modify(updated);
 }
 
 // A network import may finish after another tab has started a different draft.

@@ -13,6 +13,7 @@ import {
   inspectBackupFile,
   restoreMerge,
   restoreReplace,
+  saveDraft,
   saveRecipe,
   updateShoppingItem,
 } from '../src/db/repo';
@@ -23,6 +24,21 @@ const pasta = () => parseRecipeText('Pasta\n2 servings\nIngredients\n200 g spagh
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()));
+});
+
+it('cannot recreate a saved import or replace a new import with a delayed autosave', async () => {
+  const first = { key: 'import', recipe: soup(), warnings: [], sourceText: null };
+  await addImportDraft(first);
+  await saveDraft({ ...first, sourceText: 'edited' });
+  expect((await db.drafts.get('import'))?.sourceText).toBe('edited');
+  await saveRecipe(first.recipe, 'import');
+
+  await saveDraft(first);
+  expect(await db.drafts.get('import')).toBeUndefined();
+  const second = { recipe: pasta(), warnings: [], sourceText: null };
+  await addImportDraft(second);
+  await saveDraft(first);
+  expect((await db.drafts.get('import'))?.recipe.id).toBe(second.recipe.id);
 });
 
 describe('shopping list generation', () => {
