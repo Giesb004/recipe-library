@@ -196,6 +196,21 @@ export async function readBackupZip(bytes: Uint8Array): Promise<ValidatedBackup>
   }
   const imageIds = new Set(images.map((i) => i.meta.id));
 
+  const records = validateLibraryRecords(data, imageIds, warnings);
+  const settings: SettingRow[] = arrayField(data, 'settings')
+    .filter((raw): raw is Obj => isObj(raw) && isStr(raw.key) && (BACKUP_SETTING_KEYS as readonly string[]).includes(raw.key as string))
+    .map((raw) => ({ key: raw.key as string, value: raw.value }));
+
+  return {
+    manifest: manifest as unknown as BackupManifest,
+    content: { ...records, settings, images },
+    warnings,
+  };
+}
+
+/** Shared by ZIP and encrypted cloud restores, before any local data is replaced. */
+export function validateLibraryRecords(data: unknown, imageIds: Set<string>, warnings: string[]) {
+  if (!isObj(data)) throw new BackupError('Missing library records.');
   // Recipes
   const recipes: Recipe[] = [];
   const recipeIds = new Set<string>();
@@ -279,15 +294,7 @@ export async function readBackupZip(bytes: Uint8Array): Promise<ValidatedBackup>
       updatedAt: isNum(raw.updatedAt) ? raw.updatedAt : Date.now(),
     }));
 
-  const settings: SettingRow[] = arrayField(data, 'settings')
-    .filter((raw): raw is Obj => isObj(raw) && isStr(raw.key) && (BACKUP_SETTING_KEYS as readonly string[]).includes(raw.key as string))
-    .map((raw) => ({ key: raw.key as string, value: raw.value }));
-
-  return {
-    manifest: manifest as unknown as BackupManifest,
-    content: { recipes, categories, mealPlan, shoppingGroups, shoppingItems, cookingProgress, settings, images },
-    warnings,
-  };
+  return { recipes, categories, mealPlan, shoppingGroups, shoppingItems, cookingProgress };
 }
 
 export type ConflictPolicy = 'keep-newer' | 'keep-both' | 'keep-existing';

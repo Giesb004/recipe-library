@@ -17,6 +17,7 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react';
+import { CloudSettings } from '../components/CloudBackup';
 import { db } from '../db/db';
 import {
   deleteCategory,
@@ -138,7 +139,7 @@ function StorageSection() {
         </>
       )}
       <Notice tone="info" icon={<Info className="size-5" aria-hidden />}>
-        Browser storage is not a permanent backup. Your data is lost if you clear this site's data, uninstall the browser or lose the device. Export a backup regularly and keep it somewhere safe.
+        Clearing site data or losing your phone removes the local library. Keep a separate ZIP backup even when cloud backup is on.
       </Notice>
     </Section>
   );
@@ -502,7 +503,7 @@ function ResetSection() {
   const { confirm, toast } = useFeedback();
   return (
     <Section id="reset" title="Reset application data" icon={<TriangleAlert className="size-5" />}>
-      <p className="text-[14px] text-ink-2">Permanently deletes all recipes, images, plans, shopping lists and settings on this device. Make a backup first.</p>
+      <p className="text-[14px] text-ink-2">Deletes all data on this device and disconnects cloud backup. The cloud copy is kept. Save your recovery code and a ZIP first.</p>
       <Button
         variant="danger"
         icon={<Trash2 className="size-5" />}
@@ -564,12 +565,15 @@ export function SettingsPage() {
             ]}
           />
         </Section>
+        <Section id="cloud" title="Cloud backup" icon={<CloudUpload className="size-5" />}>
+          <CloudSettings />
+        </Section>
         <BackupSection />
         <StorageSection />
         <OcrSection />
         <Section title="AI import" icon={<ShieldCheck className="size-5" />}>
           <p className="text-[14px] text-ink-2">
-            Only Read with AI sends selected photos or pasted text to Cloudflare. The private import code is excluded from backups.
+            Read with AI sends selected recipe text or photos to Cloudflare for recognition. The private import code is excluded from backups.
           </p>
           {aiCode && (
             <Button onClick={() => void setAiCode('').then(() => toast('Import code removed.')).catch(() => toast('Could not remove the code.', 'error'))}>
@@ -584,7 +588,7 @@ export function SettingsPage() {
             <dt className="text-ink-3">Version</dt>
             <dd>{__APP_VERSION__}</dd>
             <dt className="text-ink-3">Data</dt>
-            <dd>Recipes are stored on this device. AI import is optional and requires internet.</dd>
+            <dd>Recipes are stored on this device. Cloud backup and AI import are optional.</dd>
           </dl>
         </Section>
         <ResetSection />

@@ -2,8 +2,9 @@
 
 A personal recipe app for Android, iOS and desktop. Paste text, import photos of written recipes, scale servings, cook step by step, plan dinners and make shopping lists.
 
-- **Offline by default.** The app runs on GitHub Pages. Recipes and images stay in IndexedDB. Text parsing and local screenshot recognition need no API.
-- **Optional AI import.** Only **Read with AI → Send and review** sends the selected text or resized photos to a private, code-protected Cloudflare Worker. See [AI import](#ai-import) for privacy, configuration and usage limits.
+- **Offline by default.** The app runs on GitHub Pages. Recipes and images are stored locally in IndexedDB. Text parsing and local screenshot recognition need no API.
+- **Optional cloud backup.** Save an encrypted private copy in Cloudflare and restore it on a new phone. See [Cloud backup](#cloud-backup).
+- **Optional AI import.** **Read with AI → Send and review** sends the selected text or resized photos to a private, code-protected Cloudflare Worker. See [AI import](#ai-import) for privacy, configuration and usage limits.
 - **Installable.** The Progressive Web App works offline after setup.
 
 ---
@@ -168,6 +169,22 @@ After the first visit, the app shell works offline. To use screenshot import off
 
 When a new version is deployed, the app shows **"A new version is available"**. Tap **Update** to reload. Your data in IndexedDB is not touched by updates.
 
+## Cloud backup
+
+On the phone and browser containing your library, open **Settings → Cloud backup → Choose recovery file**. Select the private text file or paste its 43-character code. Tap **Connect to Cloudflare**, check the recipe count and choose **Start backup**. Wait for **Automatic backup on** and the saved time. The app remembers your code in this browser. Anyone with this file has access to the library. Keep it in a password manager and use only trusted devices.
+
+Saved recipes and their covers, categories, meal plans, shopping lists and cooking progress are included. Drafts, settings and codes are excluded. Changes upload while the app is open and online. Offline edits are checked on reconnect and when you open the app again. **Back up now** checks the cloud revision and uploads pending changes. An empty browser cannot overwrite the last saved recipes. A cloud snapshot is separate from the ZIP backup reminder.
+
+On a new phone, connect using the same recovery file and choose **Restore from cloud**. The app validates the downloaded records and images before replacing the local library. Preserve local changes in a ZIP first. Restore also enables automatic backup on that phone. Use one primary device at a time. If another device has saved a newer version, the app pauses uploads until you restore it. **Disconnect** removes the saved code and stops automatic backup on this device. The cloud copy remains. Keep an independent ZIP in a safe location such as Proton Drive in case you lose access to the code.
+
+### Cloud storage maintenance
+
+The storage Worker in `worker/storage/` is independent of the AI Worker. It uses a private SQLite Durable Object in Cloudflare's EU jurisdiction. The browser encrypts each chunk with AES-GCM with a fresh 96-bit nonce and authenticates its private content ID. The server sees sizes, timestamps and opaque chunk identifiers. A transaction checks the expected version and existence of all chunks before publishing a snapshot. The preceding snapshot is retained internally. The app exposes the current one. There is no multi-user invitation or automatic merge.
+
+For a new deployment, generate 32 random bytes and encode as unpadded base64url. Store the recovery code privately. Derive a bearer token as the lowercase SHA-256 hex of the UTF-8 string `recipe-cloud:v1:token:` followed by that code. Set `ACCESS_HASH` to the lowercase SHA-256 hex of the token text. Deploy the build from `npm run build:storage --prefix worker` with the configured origin, secret and `LIBRARY` binding to the same Worker's SQLite class `Library`. Declare the SQLite class only on initial deployment. Set the origin in `src/lib/cloudStorage.ts` to your own Worker before publishing a fork. Keep the original key for existing libraries.
+
+Run `node scripts/cloud-e2e.mjs` after building the app and storage Worker and running `npm run e2e`, using the same `E2E_OUT`. The test uses two temporary browser profiles and local Miniflare storage. See [Cloudflare free limits](https://developers.cloudflare.com/durable-objects/platform/limits/) for storage and daily quotas. When a quota is reached, continue working locally and export a ZIP.
+
 ## Backup and restore
 
 **Create a backup**: Settings → Backup and restore → **Download backup**. On phones that support it, **Save to Files…** opens the share sheet so you can save to iCloud Drive or Google Drive. The date of the last successful backup is shown. A monthly reminder appears in the library (you can turn it off).
@@ -212,7 +229,7 @@ The app asks the browser for persistent storage (`navigator.storage.persist()`) 
 ## Known limitations
 
 - **Browser storage is not a backup.** Clearing site data, uninstalling the browser, or losing the device deletes your library. Safari can remove data of websites (not installed home-screen apps) that have not been used for a while. Install the app and export backups regularly.
-- **No sync between devices.** This is by design: there is no server. To move data, export a backup on one device and restore it on the other.
+- **Single-owner backup.** Cloud restore and ZIP export allow migration between devices. Multiple people editing the same library simultaneously is unsupported.
 - **Text recognition** quality depends on the screenshot: sharp, uncropped text on a plain background works best. HEIC photos are not supported (screenshots are PNG or JPEG). OCR uses a lot of memory on very old phones. Offline OCR has been verified in Chromium. Safari stores the files in the same way, but has not been tested here on a real iPhone.
 - **Local parsing is rule-based.** It handles common Dutch and English layouts well, but unusual layouts, several recipes on one page, or heavily formatted text may need manual corrections in the preview. Only Dutch and English are recognised for parsing and OCR. Other languages can still be pasted and edited manually.
 - **Conversions**: cups use the US cup (236.6 ml) and fluid ounces the US fl oz. Pints, quarts and gallons are flagged instead of converted. Nothing is converted from volume to weight. Word forms are not adjusted when scaling ("1 uien").

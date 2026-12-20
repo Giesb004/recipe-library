@@ -2,7 +2,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "cf build"
+    "build": "cf build",
+    "build:storage": "cd storage && vite build"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.0",
