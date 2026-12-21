@@ -1,5 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
@@ -9,14 +9,14 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'soft';
 type Size = 'sm' | 'md' | 'lg';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-ink hover:bg-accent-hover shadow-sm',
-  secondary: 'bg-surface text-ink border border-line hover:bg-surface-2',
+  primary: 'bg-accent text-accent-ink hover:bg-accent-hover',
+  secondary: 'bg-surface text-ink ring-1 ring-inset ring-line hover:bg-surface-2',
   ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
   danger: 'bg-danger text-white hover:opacity-90 dark:text-canvas',
   soft: 'bg-accent-soft text-accent hover:brightness-95 dark:hover:brightness-110',
 };
 const SIZES: Record<Size, string> = {
-  sm: 'h-9 px-3 text-[14px] gap-1.5 rounded-lg',
+  sm: 'h-10 px-3 text-[13px] gap-1.5 rounded-lg',
   md: 'h-11 px-4 text-[15px] gap-2 rounded-xl',
   lg: 'h-12 px-5 text-[16px] gap-2 rounded-xl',
 };
@@ -38,7 +38,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type}
       disabled={disabled || loading}
       className={cx(
-        'inline-flex select-none items-center justify-center font-medium whitespace-nowrap transition-[background-color,color,opacity,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex min-w-0 select-none items-center justify-center font-bold whitespace-nowrap transition-[background-color,color,opacity,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 [&>svg]:shrink-0',
         VARIANTS[variant],
         SIZES[size],
         className,
@@ -61,7 +61,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   { label, variant = 'ghost', size = 'md', className, children, type = 'button', ...rest },
   ref,
 ) {
-  const sizes = { sm: 'size-9', md: 'size-11', lg: 'size-12' };
+  const sizes = { sm: 'size-10', md: 'size-11', lg: 'size-12' };
   return (
     <button
       ref={ref}
@@ -71,7 +71,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       className={cx(
         'inline-flex shrink-0 items-center justify-center rounded-full transition-colors duration-150 active:scale-95 disabled:pointer-events-none disabled:opacity-40',
         variant === 'ghost' && 'text-ink-2 hover:bg-surface-2 hover:text-ink',
-        variant === 'secondary' && 'border border-line bg-surface text-ink hover:bg-surface-2',
+        variant === 'secondary' && 'bg-surface text-ink ring-1 ring-inset ring-line hover:bg-surface-2',
         variant === 'soft' && 'bg-accent-soft text-accent',
         variant === 'primary' && 'bg-accent text-accent-ink hover:bg-accent-hover',
         sizes[size],
@@ -96,8 +96,8 @@ export function Chip({
   className?: string;
 }) {
   const classes = cx(
-    'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[14px] font-medium transition-colors',
-    active ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface text-ink-2 hover:text-ink',
+    'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold transition-colors',
+    active ? 'bg-accent-soft text-accent' : 'bg-surface text-ink-2 ring-1 ring-inset ring-line hover:bg-surface-2',
     className,
   );
   if (!onClick) return <span className={classes}>{children}</span>;
@@ -110,7 +110,7 @@ export function Chip({
 
 export function Tag({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded-md bg-surface-2 px-2 py-0.5 text-[12px] font-medium text-ink-2">{children}</span>
+    <span className="inline-flex max-w-full items-center rounded-full bg-surface-2 px-2.5 py-1 text-[12px] font-semibold text-ink-2 [overflow-wrap:anywhere]">{children}</span>
   );
 }
 
@@ -126,12 +126,12 @@ export function PageHeader({
   leading?: ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-20 -mx-4 mb-4 border-b border-transparent bg-canvas/90 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 backdrop-blur-md md:static md:mx-0 md:bg-transparent md:px-0 md:pt-8 md:backdrop-blur-none">
-      <div className="flex min-h-11 items-center gap-2">
+    <header className="mb-6 pt-[max(env(safe-area-inset-top),1.75rem)] sm:mb-8 md:pt-11 lg:pt-13">
+      <div className="flex min-h-11 items-center gap-2.5 sm:gap-4">
         {leading}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-serif text-[26px] leading-tight font-semibold tracking-tight md:text-[30px]">{title}</h1>
-          {subtitle && <p className="mt-0.5 truncate text-[14px] text-ink-3">{subtitle}</p>}
+          <h1 className="page-title">{title}</h1>
+          {subtitle && <p className="mt-2 text-[14px] font-semibold text-ink-3 md:text-[15px]">{subtitle}</p>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </div>
@@ -151,9 +151,9 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center px-6 py-16 text-center animate-fade-in">
-      <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent">{icon}</div>
-      <h2 className="font-serif text-[20px] font-semibold">{title}</h2>
+    <div className="animate-fade-in flex flex-col items-center rounded-3xl bg-surface-2/55 px-5 py-12 text-center sm:px-8 sm:py-18">
+      <div className="mb-5 grid size-15 place-items-center rounded-2xl bg-accent-soft text-accent">{icon}</div>
+      <h2 className="section-title">{title}</h2>
       {children && <div className="mt-2 max-w-sm text-[15px] leading-relaxed text-ink-2">{children}</div>}
       {action && <div className="mt-6">{action}</div>}
     </div>
@@ -178,10 +178,10 @@ export function Notice({
     success: 'bg-accent-soft text-accent',
   };
   return (
-    <div role={tone === 'danger' ? 'alert' : 'status'} className={cx('flex items-start gap-3 rounded-xl px-4 py-3 text-[14px] leading-relaxed', tones[tone])}>
+    <div role={tone === 'danger' ? 'alert' : 'status'} className={cx('flex flex-wrap items-start gap-3 rounded-xl px-4 py-3 text-[14px] leading-relaxed', tones[tone])}>
       {icon && <span className="mt-0.5 shrink-0">{icon}</span>}
       <div className="min-w-0 flex-1">{children}</div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="flex w-full justify-end sm:w-auto">{action}</div>}
     </div>
   );
 }
@@ -217,30 +217,70 @@ export function Segmented<T extends string>({
   options,
   onChange,
   label,
+  className,
 }: {
   value: T;
   options: { value: T; label: string; icon?: ReactNode }[];
   onChange: (value: T) => void;
   label: string;
+  className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-xl bg-surface-2 p-1">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cx('inline-flex max-w-full rounded-xl bg-surface-2 p-1', className)}
+      onKeyDown={(event) => {
+        const index = options.findIndex((option) => option.value === value);
+        const offset = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 0;
+        if (!offset) return;
+        event.preventDefault();
+        const next = (index + offset + options.length) % options.length;
+        onChange(options[next].value);
+        event.currentTarget.querySelectorAll('button')[next]?.focus();
+      }}
+    >
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           role="radio"
           aria-checked={value === o.value}
+          tabIndex={value === o.value ? 0 : -1}
           onClick={() => onChange(o.value)}
           className={cx(
-            'inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[14px] font-medium transition-colors',
-            value === o.value ? 'bg-surface text-ink shadow-sm' : 'text-ink-2 hover:text-ink',
+            'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-center text-[13px] font-bold transition-colors sm:px-3 [&>svg]:shrink-0',
+            value === o.value ? 'bg-surface text-ink shadow-soft' : 'text-ink-2 hover:text-ink',
           )}
         >
           {o.icon}
           {o.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+export function CheckIndicator({ checked, className }: { checked: boolean; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cx(
+        'inline-grid size-[22px] shrink-0 place-items-center rounded-[7px] border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent',
+        checked ? 'border-accent bg-accent text-accent-ink' : 'border-control bg-surface',
+        className,
+      )}
+    >
+      {checked && <Check className="size-3.5" strokeWidth={2.75} />}
+    </span>
+  );
+}
+
+export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+  return (
+    <div role="status" className="flex items-center justify-center gap-2.5 py-20 text-[14px] font-semibold text-ink-3">
+      <Loader2 className="size-4 animate-spin text-accent" aria-hidden />
+      {label}
     </div>
   );
 }

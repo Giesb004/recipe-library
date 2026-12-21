@@ -85,8 +85,8 @@ export default defineConfig({
         },
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#f7f5f0',
-        theme_color: '#f7f5f0',
+        background_color: '#f8f7f4',
+        theme_color: '#f8f7f4',
         categories: ['food', 'lifestyle', 'productivity'],
         icons: [
           { src: 'cookbook-icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -96,7 +96,7 @@ export default defineConfig({
       },
       workbox: {
         importScripts: ['receive-share.js'],
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
         globIgnores: ['ocr/**'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

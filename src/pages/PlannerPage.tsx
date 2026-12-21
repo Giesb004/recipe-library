@@ -1,12 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
-import { ArrowLeftRight, CalendarDays, ChevronLeft, ChevronRight, Plus, Search, ShoppingBasket, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, ChevronLeft, ChevronRight, Heart, Plus, Search, ShoppingBasket, Trash2 } from 'lucide-react';
 import { db } from '../db/db';
 import { addRecipesToShoppingList, addToPlan, removePlanEntry, updatePlanEntry, type ShoppingSource } from '../db/repo';
 import { Dialog } from '../components/Dialog';
 import { useFeedback } from '../components/feedback';
 import { RecipeThumb } from '../components/RecipeVisuals';
-import { Button, EmptyState, IconButton, PageHeader, cx } from '../components/ui';
+import { Button, CheckIndicator, IconButton, LoadingState, Notice, PageHeader, cx } from '../components/ui';
 import { addDays, formatDay, formatWeekRange, fromDateKey, isDateKey, isoWeek, startOfWeek, toDateKey, weekDays } from '../lib/dates';
 import { toUserMessage } from '../lib/errors';
 import { Link, navigate, useRoute } from '../lib/router';
@@ -40,7 +40,7 @@ function RecipePicker({ open, onClose, onPick, title }: { open: boolean; onClose
                 <button type="button" className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-surface-2" onClick={() => onPick(r)}>
                   <RecipeThumb recipe={r} className="size-11 shrink-0 rounded-lg text-[14px]" />
                   <span className="min-w-0 flex-1 truncate text-[16px]">{r.title}</span>
-                  {r.favorite && <span className="text-[12px] text-ink-3">♥</span>}
+                  {r.favorite && <Heart className="size-4 fill-danger text-danger" aria-label="Favourite" />}
                 </button>
               </li>
             ))}
@@ -54,14 +54,14 @@ function RecipePicker({ open, onClose, onPick, title }: { open: boolean; onClose
 
 function Stepper({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
-    <div className="inline-flex items-center rounded-full border border-line">
-      <button type="button" aria-label="Fewer servings" className="flex size-8 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 disabled:opacity-40" disabled={value <= 1} onClick={() => onChange(value - 1)}>
+    <div className="inline-flex items-center rounded-lg bg-surface-2 font-bold">
+      <button type="button" aria-label="Fewer servings" className="grid size-9 place-items-center rounded-lg text-ink-2 hover:bg-accent-soft disabled:opacity-40" disabled={value <= 1} onClick={() => onChange(value - 1)}>
         −
       </button>
-      <span className="min-w-6 text-center text-[13px] font-medium tabular-nums" aria-label={`${value} servings`}>
+      <span className="min-w-6 text-center text-[13px] tabular-nums" aria-label={`${value} servings`}>
         {value}
       </span>
-      <button type="button" aria-label="More servings" className="flex size-8 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 disabled:opacity-40" disabled={value >= 99} onClick={() => onChange(value + 1)}>
+      <button type="button" aria-label="More servings" className="grid size-9 place-items-center rounded-lg text-ink-2 hover:bg-accent-soft disabled:opacity-40" disabled={value >= 99} onClick={() => onChange(value + 1)}>
         +
       </button>
     </div>
@@ -73,25 +73,25 @@ function PlanEntryRow({ entry, recipe, onReplace }: { entry: MealPlanEntry; reci
   const fail = (err: unknown) => toast(toUserMessage(err), 'error');
   if (!recipe) return null;
   return (
-    <li className="flex gap-3 py-2.5">
+    <li className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-3 py-3 xl:grid-cols-1 xl:gap-2">
       <Link to={`/recipe/${recipe.id}`} tabIndex={-1} aria-hidden className="shrink-0">
-        <RecipeThumb recipe={recipe} className="size-14 rounded-xl text-[16px]" />
+        <RecipeThumb recipe={recipe} className="size-14 rounded-lg text-[16px] xl:aspect-4/3 xl:h-auto xl:w-full" />
       </Link>
       <div className="min-w-0 flex-1">
-        <Link to={`/recipe/${recipe.id}`} className="line-clamp-2 text-[15px] leading-snug font-medium hover:underline">
+        <Link to={`/recipe/${recipe.id}`} className="line-clamp-2 text-[15px] leading-snug font-extrabold [overflow-wrap:anywhere] hover:text-accent xl:text-[13px]">
           {recipe.title}
         </Link>
         {!recipe.servings && <p className="text-[12px] text-ink-3">Servings unknown: amounts not scaled</p>}
-        <div className="mt-1.5 flex items-center gap-1">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 xl:gap-0.5">
           <Stepper value={entry.servings} onChange={(servings) => void updatePlanEntry(entry.id, { servings }).catch(fail)} />
-          <span className="ml-1 text-[13px] text-ink-3">servings</span>
-          <div className="flex-1" />
-          <IconButton label={`Replace ${recipe.title}`} size="sm" onClick={onReplace}>
-            <ArrowLeftRight className="size-4" />
-          </IconButton>
-          <IconButton label={`Remove ${recipe.title}`} size="sm" onClick={() => void removePlanEntry(entry.id).catch(fail)}>
-            <Trash2 className="size-4" />
-          </IconButton>
+          <div className="ml-auto flex xl:ml-0">
+            <IconButton label={`Replace ${recipe.title}`} size="sm" className="size-9" onClick={onReplace}>
+              <ArrowLeftRight className="size-4" />
+            </IconButton>
+            <IconButton label={`Remove ${recipe.title}`} size="sm" className="size-9" onClick={() => void removePlanEntry(entry.id).catch(fail)}>
+              <Trash2 className="size-4" />
+            </IconButton>
+          </div>
         </div>
       </div>
     </li>
@@ -163,7 +163,7 @@ export function PlannerPage() {
     <div>
       <PageHeader title="Week planner" subtitle={`Week ${isoWeek(weekStart)} · ${formatWeekRange(weekStart)}`} />
 
-      <div className="mb-4 flex items-center gap-2">
+      <div className="mb-5 flex flex-wrap items-center gap-2 sm:mb-6">
         <IconButton label="Previous week" variant="secondary" onClick={() => goWeek(-1)}>
           <ChevronLeft className="size-5" />
         </IconButton>
@@ -176,24 +176,25 @@ export function PlannerPage() {
           </Button>
         )}
         <div className="flex-1" />
-        <Button variant="soft" size="sm" icon={<ShoppingBasket className="size-4" />} disabled={!plannedCount} onClick={generate}>
+        <Button variant="primary" icon={<ShoppingBasket className="size-[18px]" />} disabled={!plannedCount} onClick={generate}>
           {selected.size ? `Shop ${selected.size} day${selected.size === 1 ? '' : 's'}` : 'Shop whole week'}
         </Button>
       </div>
 
-      {entries === undefined ? null : (
-        <ul className="space-y-3">
+      {entries && !plannedCount && <div className="mb-4"><Notice>Choose a day to plan dinner or create a shopping list from planned meals.</Notice></div>}
+      {entries === undefined ? <LoadingState /> : (
+        <ul className="grid gap-3 xl:grid-cols-7 xl:gap-2.5 2xl:gap-3" aria-label="Days of the week">
           {days.map((day) => {
             const key = toDateKey(day);
             const dayEntries = entries.filter((e) => e.date === key).sort((a, b) => a.order - b.order || a.createdAt - b.createdAt);
             const isToday = key === todayKey;
             return (
-              <li key={key} className={cx('card px-4 py-3', isToday && 'border-accent/60')}>
-                <div className="flex items-center gap-3">
-                  <label className="flex flex-1 cursor-pointer items-center gap-3">
+              <li key={key} className={cx('card min-w-0 px-3.5 py-3 sm:px-4 xl:min-h-63 xl:px-2.5 2xl:px-3', isToday && 'ring-1 ring-accent/40')}>
+                <div className="flex min-w-0 items-center gap-2">
+                  <label className="order-last grid size-8 shrink-0 cursor-pointer place-items-center xl:size-7">
                     <input
                       type="checkbox"
-                      className="size-5 accent-[var(--c-accent)]"
+                      className="peer sr-only"
                       aria-label={`Select ${formatDay(day, { weekday: 'long' })} for the shopping list`}
                       checked={selected.has(key)}
                       disabled={dayEntries.length === 0}
@@ -206,37 +207,38 @@ export function PlannerPage() {
                         })
                       }
                     />
-                    <span>
-                      <span className="block text-[16px] font-semibold">
-                        {formatDay(day, { weekday: 'long' })}
-                        {isToday && <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent uppercase">Today</span>}
-                      </span>
-                      <span className="block text-[13px] text-ink-3">{formatDay(day, { day: 'numeric', month: 'long' })}</span>
-                    </span>
+                    <CheckIndicator checked={selected.has(key)} className="size-[19px] peer-disabled:opacity-35" />
                   </label>
-                  <Button size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => setPicker({ date: key })}>
-                    Add
-                  </Button>
+                  <time dateTime={key} aria-current={isToday ? 'date' : undefined} className="flex min-w-0 flex-1 items-center gap-2.5 xl:items-start xl:gap-1.5">
+                    <span className={cx('grid size-10 shrink-0 place-items-center rounded-xl text-[17px] font-extrabold tabular-nums xl:size-8 xl:rounded-lg xl:text-[14px]', isToday ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-ink')}>
+                      {day.getDate()}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[14px] font-extrabold xl:text-[11px]">
+                        <span className="xl:hidden">{formatDay(day, { weekday: 'long' })}</span>
+                        <span className="hidden xl:inline">{formatDay(day, { weekday: 'short' })}</span>
+                      </span>
+                      <span className="block text-[12px] font-semibold text-ink-3 xl:text-[11px]">{isToday ? 'Today' : formatDay(day, { month: 'short' })}</span>
+                    </span>
+                  </time>
+                  <div className="xl:hidden">
+                    <Button size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => setPicker({ date: key })}>Add</Button>
+                  </div>
                 </div>
                 {dayEntries.length > 0 && (
-                  <ul className="mt-2 divide-y divide-line/70 border-t border-line/70">
+                  <ul className="mt-3 divide-y divide-line border-t border-line">
                     {dayEntries.map((e) => (
                       <PlanEntryRow key={e.id} entry={e} recipe={recipeMap.get(e.recipeId)} onReplace={() => setPicker({ date: key, replace: e })} />
                     ))}
                   </ul>
                 )}
+                <div className="mt-2 hidden xl:block">
+                  <Button size="sm" variant="ghost" icon={<Plus className="size-4" />} className="w-full justify-start text-accent" onClick={() => setPicker({ date: key })}>Add</Button>
+                </div>
               </li>
             );
           })}
         </ul>
-      )}
-
-      {entries !== undefined && plannedCount === 0 && (
-        <div className="mt-2">
-          <EmptyState icon={<CalendarDays className="size-7" />} title="Nothing planned yet">
-            Tap “Add” on a day to plan a dinner. You can then turn the whole week into a shopping list.
-          </EmptyState>
-        </div>
       )}
 
       <RecipePicker

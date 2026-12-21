@@ -8,7 +8,7 @@ import { StepsEditor } from '../components/editor/StepsEditor';
 import { useFeedback } from '../components/feedback';
 import { CoverAttribution } from '../components/CoverAttribution';
 import { CoverSearchDialog } from '../components/CoverSearchDialog';
-import { Button, Chip, EmptyState, IconButton, Notice, PageHeader, cx } from '../components/ui';
+import { Button, Chip, EmptyState, IconButton, LoadingState, Notice, PageHeader, cx } from '../components/ui';
 import { useImageUrl } from '../hooks/useImageUrl';
 import { toUserMessage } from '../lib/errors';
 import { ACCEPT_ATTRIBUTE, validateImageFile } from '../lib/image';
@@ -24,12 +24,11 @@ function draftKeyFor(mode: Mode, recipeId?: string): string {
   return mode;
 }
 
-function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="card p-4 md:p-5">
+    <section className="card min-w-0 p-4 sm:p-5 xl:p-6">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="section-title">{title}</h2>
-        {action}
       </div>
       {children}
     </section>
@@ -46,14 +45,14 @@ function MinutesField({ label, value, onChange }: { label: string; value: number
           inputMode="numeric"
           min={0}
           max={10080}
-          className="field h-11 pr-12"
+          className="field h-11 pr-9 pl-2.5"
           value={value ?? ''}
           onChange={(e) => {
             const n = Number(e.target.value);
             onChange(e.target.value === '' || !Number.isFinite(n) || n <= 0 ? null : Math.round(n));
           }}
         />
-        <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[13px] text-ink-3">min</span>
+        <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[11px] text-ink-3">min</span>
       </div>
     </label>
   );
@@ -92,8 +91,8 @@ function CoverImageField({ recipe, onChange }: {
 
   return (
     <div>
-      <input ref={fileRef} type="file" accept={ACCEPT_ATTRIBUTE} className="sr-only" tabIndex={-1} onChange={(e) => void handle(e.target.files?.[0])} />
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} onChange={(e) => void handle(e.target.files?.[0])} />
+      <input ref={fileRef} type="file" accept={ACCEPT_ATTRIBUTE} aria-label="Cover photo file" className="sr-only" tabIndex={-1} onChange={(e) => void handle(e.target.files?.[0])} />
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" aria-label="Cover photo camera" className="sr-only" tabIndex={-1} onChange={(e) => void handle(e.target.files?.[0])} />
       {url && (
         <div className="mb-3 overflow-hidden rounded-2xl bg-surface-2">
           <div className="relative">
@@ -311,7 +310,7 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
     setDirty(true);
   }, []);
 
-  if (state === null) return null;
+  if (state === null) return <LoadingState />;
   if (state === 'missing') {
     return (
       <EmptyState
@@ -398,7 +397,7 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
   const title = mode === 'edit' ? 'Edit recipe' : mode === 'import' ? 'Review import' : 'New recipe';
 
   return (
-    <div className="pb-28 md:pb-24">
+    <div className="mx-auto max-w-6xl pb-24 md:pb-20">
       <PageHeader
         title={title}
         leading={
@@ -415,7 +414,7 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
         }
       />
 
-      <div className="mx-auto max-w-2xl space-y-4">
+      <div className="space-y-4">
         {state.restoredDraft && (
           <Notice
             tone="info"
@@ -465,91 +464,91 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
           </div>
         )}
 
-        <Section title="Basics">
-          <div className="space-y-4">
-            <label className="block">
-              <span className="label">Title</span>
-              <input
-                id="recipe-title"
-                className="field h-12 font-serif text-[18px] font-semibold"
-                value={r.title}
-                placeholder="Recipe title"
-                required
-                onChange={(e) => update({ title: e.target.value })}
-              />
-            </label>
-            <div className="grid grid-cols-2 gap-3">
+        <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
+          <Section title="Basics">
+            <div className="space-y-4">
               <label className="block">
-                <span className="label">Servings</span>
+                <span className="label">Title</span>
                 <input
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={99}
-                  className="field h-11"
-                  placeholder="Unknown"
-                  value={r.servings ?? ''}
-                  onChange={(e) => {
-                    const n = Number(e.target.value);
-                    update({ servings: e.target.value === '' || !Number.isFinite(n) || n <= 0 ? null : Math.min(99, Math.round(n)) });
-                  }}
+                  id="recipe-title"
+                  className="field h-12 text-[18px] font-extrabold tracking-tight"
+                  value={r.title}
+                  placeholder="Recipe title"
+                  required
+                  onChange={(e) => update({ title: e.target.value })}
                 />
               </label>
-              <label className="block">
-                <span className="label">Language</span>
-                <select
-                  className="field h-11"
-                  value={r.language ?? ''}
-                  onChange={(e) => update({ language: (e.target.value || null) as RecipeLanguage | null })}
-                >
-                  <option value="">Unknown</option>
-                  <option value="nl">Dutch</option>
-                  <option value="en">English</option>
-                  <option value="other">Other</option>
-                </select>
-              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="label">Servings</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={99}
+                    className="field h-11"
+                    placeholder="Unknown"
+                    value={r.servings ?? ''}
+                    onChange={(e) => {
+                      const n = Number(e.target.value);
+                      update({ servings: e.target.value === '' || !Number.isFinite(n) || n <= 0 ? null : Math.min(99, Math.round(n)) });
+                    }}
+                  />
+                </label>
+                <label className="block">
+                  <span className="label">Language</span>
+                  <select
+                    className="field h-11"
+                    value={r.language ?? ''}
+                    onChange={(e) => update({ language: (e.target.value || null) as RecipeLanguage | null })}
+                  >
+                    <option value="">Unknown</option>
+                    <option value="nl">Dutch</option>
+                    <option value="en">English</option>
+                    <option value="other">Other</option>
+                  </select>
+                </label>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <MinutesField label="Prep" value={r.prepTime} onChange={(prepTime) => update({ prepTime })} />
+                <MinutesField label="Cook" value={r.cookTime} onChange={(cookTime) => update({ cookTime })} />
+                <MinutesField label="Total" value={r.totalTime} onChange={(totalTime) => update({ totalTime })} />
+              </div>
             </div>
-            <div className="grid grid-cols-3 gap-3">
-              <MinutesField label="Prep" value={r.prepTime} onChange={(prepTime) => update({ prepTime })} />
-              <MinutesField label="Cook" value={r.cookTime} onChange={(cookTime) => update({ cookTime })} />
-              <MinutesField label="Total" value={r.totalTime} onChange={(totalTime) => update({ totalTime })} />
-            </div>
-          </div>
-        </Section>
-
-        <Section title="Cover image">
-          <CoverImageField recipe={r} onChange={(imageId, coverCredit) => update({ imageId, coverCredit })} />
-        </Section>
-
-        <Section title="Ingredients">
-          <IngredientGroupsEditor groups={r.ingredientGroups} language={r.language} onChange={(ingredientGroups) => update({ ingredientGroups })} />
-        </Section>
-
-        <Section title="Preparation">
-          <StepsEditor steps={r.steps} onChange={(steps) => update({ steps })} />
-        </Section>
-
+          </Section>
+          <Section title="Cover image">
+            <CoverImageField recipe={r} onChange={(imageId, coverCredit) => update({ imageId, coverCredit })} />
+          </Section>
+        </div>
+        <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
+          <Section title="Ingredients">
+            <IngredientGroupsEditor groups={r.ingredientGroups} language={r.language} onChange={(ingredientGroups) => update({ ingredientGroups })} />
+          </Section>
+          <Section title="Preparation">
+            <StepsEditor steps={r.steps} onChange={(steps) => update({ steps })} />
+          </Section>
+        </div>
         <Section title="Notes">
-          <textarea
-            className="field min-h-28 leading-relaxed"
-            placeholder="Personal notes, variations, serving tips…"
-            aria-label="Notes"
-            value={r.notes}
-            onChange={(e) => update({ notes: e.target.value })}
-          />
-        </Section>
-
-        <Section title="Categories">
-          <CategoriesField selected={r.categories} onChange={(categories) => update({ categories })} />
-        </Section>
-
-        <Section title="Tags">
-          <TagsField tags={r.tags} onChange={(tags) => update({ tags })} />
-        </Section>
+            <textarea
+              className="field min-h-28 leading-relaxed"
+              placeholder="Personal notes, variations, serving tips…"
+              aria-label="Notes"
+              value={r.notes}
+              onChange={(e) => update({ notes: e.target.value })}
+            />
+          </Section>
+        <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
+          <Section title="Categories">
+            <CategoriesField selected={r.categories} onChange={(categories) => update({ categories })} />
+          </Section>
+          <Section title="Tags">
+            <TagsField tags={r.tags} onChange={(tags) => update({ tags })} />
+          </Section>
+        </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur-md md:left-60">
-        <div className="mx-auto flex max-w-2xl items-center gap-2">
+      <div className="app-gutter fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)] backdrop-blur-md md:left-(--sidebar-width)">
+        <div className="mx-auto flex max-w-6xl items-center gap-1.5 sm:gap-3">
           <span className="flex-1 text-[13px] text-ink-3" aria-live="polite">
             {saving ? (
               <span className="inline-flex items-center gap-1.5">
@@ -564,7 +563,7 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
           <Button variant="ghost" onClick={() => void cancel()}>
             Cancel
           </Button>
-          <Button variant="primary" loading={saving} onClick={() => void save()} className="min-w-28">
+            <Button variant="primary" loading={saving} onClick={() => void save()} className="min-w-27">
             Save recipe
           </Button>
         </div>

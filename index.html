@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Recipe Library</title>
     <meta name="description" content="Your personal recipe library, week planner and shopping list. Works offline with optional online AI import." />
-    <meta name="theme-color" content="#f7f5f0" />
+    <meta name="theme-color" content="#f8f7f4" />
     <meta name="color-scheme" content="light dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -21,7 +21,7 @@
           var dark = p === 'dark' || (p === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           if (dark) {
             document.documentElement.classList.add('dark');
-            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#131312');
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#171a18');
           }
         } catch (e) {}
       })();

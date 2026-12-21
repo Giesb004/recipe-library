@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
-import { ArrowDownUp, BookOpen, CloudDownload, Heart, LayoutGrid, List, Plus, Search, X } from 'lucide-react';
+import { BookOpen, CloudDownload, Heart, LayoutGrid, List, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { db } from '../db/db';
 import { setSetting } from '../db/repo';
 import { useSetting } from '../hooks/useSetting';
@@ -8,7 +8,8 @@ import { allIngredients, recipeTotalTime } from '../lib/recipeModel';
 import { navigate } from '../lib/router';
 import type { Recipe } from '../types';
 import { RecipeCard, RecipeRow } from '../components/RecipeVisuals';
-import { Button, Chip, EmptyState, IconButton, Notice, PageHeader } from '../components/ui';
+import { Dialog } from '../components/Dialog';
+import { Button, Chip, EmptyState, IconButton, LoadingState, Notice, PageHeader } from '../components/ui';
 
 type SortKey = 'added' | 'edited' | 'alpha' | 'time';
 const SORTS: { value: SortKey; label: string }[] = [
@@ -76,7 +77,7 @@ function BackupReminder({ recipes }: { recipes: Recipe[] }) {
           </div>
         }
       >
-        {lastBackupAt ? "It's been over a month since your last backup." : "You haven't made a backup yet."} Your recipes live only on this device.
+        {lastBackupAt ? "It's been over a month since your last backup." : "You haven't made a backup yet."}
       </Notice>
     </div>
   );
@@ -91,6 +92,7 @@ export function RecipesPage() {
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [category, setCategory] = useState<string | null>(null);
   const [tag, setTag] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const allCategories = useMemo(() => {
     const names = new Set<string>((categories ?? []).map((c) => c.name));
@@ -115,18 +117,26 @@ export function RecipesPage() {
     return sortRecipes(filtered, sort);
   }, [recipes, query, favoritesOnly, category, tag, sort]);
 
-  if (recipes === undefined) return null;
+  if (recipes === undefined) return <LoadingState />;
   const hasFilters = Boolean(query || favoritesOnly || category || tag);
+  const reset = () => {
+    setQuery('');
+    setFavoritesOnly(false);
+    setCategory(null);
+    setTag(null);
+  };
 
   return (
     <div>
       <PageHeader
         title="Recipes"
-        subtitle={recipes.length ? `${recipes.length} recipe${recipes.length === 1 ? '' : 's'}` : undefined}
+        subtitle={recipes.length ? recipes.length + (recipes.length === 1 ? ' recipe in your library' : ' recipes in your library') : undefined}
         actions={
-          <IconButton label="New recipe" variant="primary" onClick={() => navigate('/import')}>
-            <Plus className="size-5" />
-          </IconButton>
+          <div className="md:hidden">
+            <IconButton label="New recipe" variant="soft" onClick={() => navigate('/import')}>
+              <Plus className="size-5" />
+            </IconButton>
+          </div>
         }
       />
 
@@ -142,96 +152,110 @@ export function RecipesPage() {
             </Button>
           }
         >
-          Paste text, add a photo of a recipe, or write your own. Choose local import or optional AI recognition.
+          Import a recipe from text or a photo, or write your own.
         </EmptyState>
       ) : (
         <>
-          <div className="space-y-3">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-ink-3" aria-hidden />
+          <div className="flex items-center gap-2.5">
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[19px] -translate-y-1/2 text-ink-3" aria-hidden />
               <input
                 type="search"
-                className="field h-12 pr-10 pl-11"
-                placeholder="Search titles, ingredients, tags…"
+                className="field h-12 border-transparent bg-surface shadow-soft pr-10 pl-11 [&::-webkit-search-cancel-button]:appearance-none"
+                placeholder="Search recipes…"
                 aria-label="Search recipes"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(event) => setQuery(event.target.value)}
               />
               {query && (
-                <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-2 text-ink-3 hover:text-ink">
-                  <X className="size-4" />
-                </button>
+                <IconButton label="Clear search" size="sm" onClick={() => setQuery('')} className="absolute top-1/2 right-1 -translate-y-1/2">
+                  <X className="size-4" aria-hidden />
+                </IconButton>
               )}
             </div>
-
-            <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-              <Chip active={favoritesOnly} onClick={() => setFavoritesOnly((v) => !v)}>
-                <Heart className={favoritesOnly ? 'size-4 fill-current' : 'size-4'} aria-hidden /> Favourites
-              </Chip>
-              {allCategories.map((c) => (
-                <Chip key={c} active={category === c} onClick={() => setCategory(category === c ? null : c)}>
-                  {c}
-                </Chip>
-              ))}
-              {allTags.map((t) => (
-                <Chip key={`tag-${t}`} active={tag === t} onClick={() => setTag(tag === t ? null : t)}>
-                  #{t}
-                </Chip>
-              ))}
-            </div>
-
-            <div className="flex items-center justify-between gap-2">
-              <label className="relative inline-flex items-center gap-1.5 text-[14px] text-ink-2">
-                <ArrowDownUp className="size-4" aria-hidden />
-                <span className="sr-only">Sort by</span>
-                <select
-                  value={sort}
-                  onChange={(e) => void setSort(e.target.value as SortKey)}
-                  className="cursor-pointer appearance-none bg-transparent py-2 pr-2 font-medium text-ink focus:outline-none"
-                >
-                  {SORTS.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="flex items-center gap-1">
-                <IconButton label="Grid view" size="sm" variant={view === 'grid' ? 'soft' : 'ghost'} aria-pressed={view === 'grid'} onClick={() => void setView('grid')}>
-                  <LayoutGrid className="size-[18px]" />
-                </IconButton>
-                <IconButton label="List view" size="sm" variant={view === 'list' ? 'soft' : 'ghost'} aria-pressed={view === 'list'} onClick={() => void setView('list')}>
-                  <List className="size-[18px]" />
-                </IconButton>
-              </div>
-            </div>
+            <Button
+              className="h-12 px-3 sm:px-4"
+              variant={tag || sort !== 'added' ? 'soft' : 'secondary'}
+              icon={<SlidersHorizontal className="size-[18px]" aria-hidden />}
+              aria-haspopup="dialog"
+              onClick={() => setFiltersOpen(true)}
+            >
+              Filters{(tag || sort !== 'added') && <span aria-label="Sort or tag filter active" className="size-1.5 rounded-full bg-accent" />}
+            </Button>
           </div>
 
-          {visible.length === 0 ? (
-            <EmptyState icon={<Search className="size-7" />} title="No recipes found" action={hasFilters ? (
-              <Button onClick={() => { setQuery(''); setFavoritesOnly(false); setCategory(null); setTag(null); }}>Clear filters</Button>
-            ) : undefined}>
-              Try another search term or remove a filter.
-            </EmptyState>
-          ) : view === 'grid' ? (
-            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label="Recipes">
-              {visible.map((r) => (
-                <li key={r.id} className="flex self-start">
-                  <RecipeCard recipe={r} />
-                </li>
+          <div className="mt-3.5 flex flex-wrap items-center gap-2.5 sm:flex-nowrap sm:gap-4">
+            <div role="group" className="category-scroll -mx-0.5 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-0.5 py-1.5" aria-label="Recipe categories">
+              <Chip active={!category && !favoritesOnly && !tag} onClick={() => { setCategory(null); setFavoritesOnly(false); setTag(null); }}>All recipes</Chip>
+              <Chip active={favoritesOnly} onClick={() => setFavoritesOnly((value) => !value)}>
+                <Heart className={favoritesOnly ? 'size-3.5 fill-current' : 'size-3.5'} aria-hidden /> Favourites
+              </Chip>
+              {allCategories.map((name) => (
+                <Chip key={name} active={category === name} onClick={() => setCategory(category === name ? null : name)}>{name}</Chip>
               ))}
+            </div>
+            <div role="group" className="flex shrink-0 rounded-xl bg-surface-2 p-0.5" aria-label="Recipe layout">
+              <IconButton label="Grid view" size="sm" variant={view === 'grid' ? 'secondary' : 'ghost'} className="size-9 rounded-lg" aria-pressed={view === 'grid'} onClick={() => void setView('grid')}>
+                <LayoutGrid className="size-[17px]" aria-hidden />
+              </IconButton>
+              <IconButton label="List view" size="sm" variant={view === 'list' ? 'secondary' : 'ghost'} className="size-9 rounded-lg" aria-pressed={view === 'list'} onClick={() => void setView('list')}>
+                <List className="size-[17px]" aria-hidden />
+              </IconButton>
+            </div>
+          </div>
+          {hasFilters && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink-3" aria-live="polite">
+              <span>{visible.length} {visible.length === 1 ? 'result' : 'results'}</span>
+              {category && <Chip active onClick={() => setCategory(null)}>{category}<X className="size-3.5" aria-hidden /></Chip>}
+              {tag && <Chip active onClick={() => setTag(null)}>#{tag}<X className="size-3.5" aria-hidden /></Chip>}
+            </div>
+          )}
+
+          {visible.length === 0 ? (
+            <div className="mt-5">
+              <EmptyState icon={<Search className="size-7" />} title="No recipes found" action={hasFilters ? <Button onClick={reset}>Clear filters</Button> : undefined}>
+                Try another search term or remove a filter.
+              </EmptyState>
+            </div>
+          ) : view === 'grid' ? (
+            <ul className="mt-5 grid grid-cols-2 gap-x-3.5 gap-y-7 sm:gap-x-5 sm:gap-y-9 lg:mt-6 lg:grid-cols-3 2xl:grid-cols-4" aria-label="Recipes">
+              {visible.map((recipe) => <li key={recipe.id} className="min-w-0"><RecipeCard recipe={recipe} /></li>)}
             </ul>
           ) : (
-            <ul className="mt-2 -mx-2 divide-y divide-line/60" aria-label="Recipes">
-              {visible.map((r) => (
-                <li key={r.id}>
-                  <RecipeRow recipe={r} />
-                </li>
-              ))}
+            <ul className="mt-3 divide-y divide-line" aria-label="Recipes">
+              {visible.map((recipe) => <li key={recipe.id}><RecipeRow recipe={recipe} /></li>)}
             </ul>
           )}
         </>
       )}
+
+      <Dialog
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title="Sort and filter"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => { reset(); void setSort('added'); }}>Reset</Button>
+            <Button variant="primary" onClick={() => setFiltersOpen(false)}>Show recipes</Button>
+          </>
+        }
+      >
+        <label className="block">
+          <span className="label">Sort by</span>
+          <select className="field" value={sort} onChange={(event) => void setSort(event.target.value as SortKey)}>
+            {SORTS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        </label>
+        {allTags.length > 0 && (
+          <fieldset className="mt-5">
+            <legend className="label">Tags</legend>
+            <div className="flex flex-wrap gap-2">
+              <Chip active={!tag} onClick={() => setTag(null)}>All tags</Chip>
+              {allTags.map((name) => <Chip key={name} active={tag === name} onClick={() => setTag(tag === name ? null : name)}>#{name}</Chip>)}
+            </div>
+          </fieldset>
+        )}
+      </Dialog>
     </div>
   );
 }

@@ -21,7 +21,7 @@ function systemDark(): boolean {
 export function applyTheme(preference: ThemePreference): void {
   const dark = preference === 'dark' || (preference === 'system' && systemDark());
   document.documentElement.classList.toggle('dark', dark);
-  const color = dark ? '#131312' : '#f7f5f0';
+  const color = dark ? '#171a18' : '#f8f7f4';
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', color));
 }
 

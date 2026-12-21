@@ -139,61 +139,57 @@ function PasteImport({ incoming, issue }: { incoming: string | null; issue: stri
   };
 
   return (
-    <div className="space-y-3">
-      <div className="card space-y-2 p-4">
-        <h2 className="font-semibold">From ChatGPT</h2>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,0.5fr)] lg:gap-6">
+      <section className="card min-w-0 space-y-3.5 p-4 sm:p-6">
+        <div>
+          <label htmlFor="recipe-text" className="section-title block">Recipe text</label>
+          <p className="mt-1.5 text-[14px] text-ink-2">Paste the ingredients and steps, then review the recipe before saving.</p>
+        </div>
+        {notice && <Notice tone="warn">{notice}</Notice>}
+        <textarea
+          id="recipe-text"
+          className="field min-h-48 resize-y bg-canvas leading-relaxed sm:min-h-56"
+          placeholder={'Pancakes\n4 servings\n\nIngredients\n250 g flour\n500 ml milk\n2 eggs\n\nInstructions\n1. Whisk everything together…'}
+          value={text}
+          onChange={(e) => { setText(e.target.value); setNotice(''); }}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          {typeof navigator.clipboard?.readText === 'function' && (
+            <Button icon={<ClipboardPaste className="size-[18px]" />} onClick={() => void pasteFromClipboard()}>Paste</Button>
+          )}
+          {text && <Button variant="ghost" onClick={() => setText('')}>Clear</Button>}
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3.5">
+          {text.trim() && !busy && <AiImport source={text} />}
+          <Button
+            variant="primary"
+            loading={busy}
+            disabled={!text.trim()}
+            icon={<ScanText className="size-5" />}
+            onClick={() => {
+              setBusy(true);
+              startReview(text, 'paste')
+                .then(() => writeSession(PASTE_KEY, ''))
+                .catch((err: unknown) => toast(toUserMessage(err, 'The text could not be read. Your text has been kept; try again.'), 'error'))
+                .finally(() => setBusy(false));
+            }}
+          >
+            Read recipe
+          </Button>
+        </div>
+      </section>
+      <aside className="space-y-3 rounded-2xl bg-accent-soft/70 p-4 sm:p-5">
+        <h2 className="section-title text-[18px]">From ChatGPT</h2>
         <p className="text-[14px] text-ink-2">
-          Copy the recipe answer or share the selected text with Recipes on Android. Check the recipe before saving.
+          Copy a recipe answer, or share the selected recipe text with this app on Android.
         </p>
         {typeof navigator.clipboard?.readText === 'function' && (
-          <Button variant="soft" icon={<ClipboardPaste className="size-4" />} disabled={busy} onClick={() => void pasteFromClipboard(true)}>
+          <Button variant="secondary" icon={<ClipboardPaste className="size-4" />} disabled={busy} onClick={() => void pasteFromClipboard(true)}>
             Paste from ChatGPT
           </Button>
         )}
         <LinkInstructions />
-      </div>
-      {notice && <Notice tone="warn">{notice}</Notice>}
-      <p className="text-[14px] text-ink-2">
-        Read recipe works on your device. Read with AI sends the pasted text to Cloudflare.
-      </p>
-      <textarea
-        className="field min-h-[30dvh] font-mono text-[14px] leading-relaxed"
-        placeholder={'Pancakes\n4 servings\n\nIngredients\n250 g flour\n500 ml milk\n2 eggs\n\nInstructions\n1. Whisk everything together…'}
-        aria-label="Recipe text"
-        value={text}
-        onChange={(e) => { setText(e.target.value); setNotice(''); }}
-      />
-      <div className="flex flex-wrap gap-2">
-        {typeof navigator.clipboard?.readText === 'function' && (
-          <Button icon={<ClipboardPaste className="size-5" />} onClick={() => void pasteFromClipboard()}>
-            Paste
-          </Button>
-        )}
-        {text && (
-          <Button variant="ghost" onClick={() => setText('')}>
-            Clear
-          </Button>
-        )}
-      </div>
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {text.trim() && !busy && <AiImport source={text} />}
-        <Button
-          variant="primary"
-          size="lg"
-          loading={busy}
-          disabled={!text.trim()}
-          icon={<ScanText className="size-5" />}
-          onClick={() => {
-            setBusy(true);
-            startReview(text, 'paste')
-              .then(() => writeSession(PASTE_KEY, ''))
-              .catch((err: unknown) => toast(toUserMessage(err, 'The text could not be read. Your text has been kept; try again.'), 'error'))
-              .finally(() => setBusy(false));
-          }}
-        >
-          Read recipe
-        </Button>
-      </div>
+      </aside>
     </div>
   );
 }
@@ -312,7 +308,7 @@ function ScreenshotImport() {
   const running = progress !== null;
 
   return (
-    <div className="space-y-4">
+    <div className="card mx-auto max-w-3xl space-y-4 p-4 sm:mx-0 sm:p-6">
       <p className="text-[15px] text-ink-2">
         Choose photos or screenshots of a written recipe in reading order. Read text works offline after setup. Read with AI sends up to three images to Cloudflare.
       </p>
@@ -323,7 +319,7 @@ function ScreenshotImport() {
         </Notice>
       )}
 
-      <input ref={fileRef} type="file" accept={ACCEPT_ATTRIBUTE} multiple className="sr-only" tabIndex={-1} onChange={(e) => addFiles(e.target.files)} />
+      <input ref={fileRef} type="file" accept={ACCEPT_ATTRIBUTE} multiple aria-label="Recipe photo files" className="sr-only" tabIndex={-1} onChange={(e) => addFiles(e.target.files)} />
 
       {shots.length > 0 && (
         <ol className="space-y-2">
@@ -428,7 +424,7 @@ export default function ImportPage() {
   const [tab, setTab] = useState<Tab>('paste');
   const { query } = useRoute();
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-5xl">
       <PageHeader title="Add recipe" />
       <PendingImport />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -441,7 +437,7 @@ export default function ImportPage() {
             { value: 'screenshots', label: 'Photos & screenshots', icon: <Images className="size-4" aria-hidden /> },
           ]}
         />
-        <Button variant="ghost" icon={<PenLine className="size-5" />} onClick={() => navigate('/new')}>
+        <Button variant="secondary" icon={<PenLine className="size-[18px]" />} onClick={() => navigate('/new')}>
           Write manually
         </Button>
       </div>

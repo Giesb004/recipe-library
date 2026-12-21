@@ -134,6 +134,13 @@ try {
     }, manifest.icons);
     await context.setOffline(false);
     assert(sizes.join(',') === '192x192,512x512,512x512,64x64,180x180', 'all icon assets load offline at their advertised sizes');
+    await context.setOffline(true);
+    const fontIsReady = await page.evaluate(async () => {
+      await document.fonts.load('700 18px Manrope');
+      return [...document.fonts].some((font) => font.family === 'Manrope' && font.status === 'loaded');
+    });
+    await context.setOffline(false);
+    assert(fontIsReady, 'Manrope available offline');
     await shot('01-empty-library');
   });
 
@@ -200,7 +207,7 @@ try {
     }
   });
 
-  await scenario('Find a licensed cover during import and keep it available offline', async () => {
+  await scenario('Use licensed covers and the redesigned library controls offline', async () => {
     const mobile = await browser.newContext({ viewport: { width: 360, height: 800 } });
     const cover = await mobile.newPage();
     const requests = [];
@@ -277,6 +284,20 @@ try {
       await cover.getByRole('button', { name: 'Save recipe', exact: true }).click();
       await cover.getByRole('heading', { name: 'Tomatensoep' }).waitFor();
       assert(await cover.getByText(/Example Photographer/).count() === 0, 'credit removed with the photo');
+
+      await cover.goto(APP + '#/');
+      const list = cover.getByRole('list', { name: 'Recipes' });
+      await cover.getByRole('button', { name: 'Add to favourites: Tomatensoep' }).click();
+      await cover.getByRole('button', { name: 'Favourites', exact: true }).click();
+      await list.getByRole('heading', { name: 'Tomatensoep' }).waitFor();
+      await cover.getByRole('button', { name: 'List view' }).click();
+      await cover.getByRole('button', { name: 'Filters', exact: true }).click();
+      await cover.getByRole('combobox', { name: 'Sort by' }).selectOption('alpha');
+      await cover.getByRole('button', { name: 'Show recipes' }).click();
+      await cover.reload();
+      assert(await cover.getByRole('button', { name: 'List view' }).getAttribute('aria-pressed') === 'true', 'list view persisted');
+      await cover.getByRole('button', { name: /Filters/ }).click();
+      assert(await cover.getByRole('combobox', { name: 'Sort by' }).inputValue() === 'alpha', 'sort persisted');
     } finally {
       await mobile.close();
     }
@@ -304,7 +325,7 @@ try {
     const before = await ingredientLines();
     assert(before.some((l) => l.startsWith('400 g kipfilet')), `initial ${before}`);
     for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'More servings' }).click();
-    await page.getByText('8 servings').waitFor();
+    await page.locator('output').getByText('8 servings').waitFor();
     const after = await ingredientLines();
     const expect = ['800 g kipfilet', '4 el olijfolie', '2 ui', '4–6 teentjes knoflook', '600 g verse spinazie', '1 tl nootmuskaat', 'zout en peper naar smaak', '500 ml kookroom', '200 g geraspte kaas'];
     for (const e of expect) assert(after.some((l) => l.startsWith(e)), `expected "${e}" in ${JSON.stringify(after)}`);
@@ -317,7 +338,7 @@ try {
     await page.getByRole('button', { name: 'Fewer servings' }).click();
     await page.getByRole('button', { name: 'Fewer servings' }).click();
     await page.getByRole('button', { name: /Reset to 4/ }).click();
-    await page.getByText('4 servings').waitFor();
+    await page.locator('output').getByText('4 servings').waitFor();
     const lines = await ingredientLines();
     for (const e of original) assert(lines.some((l) => l.startsWith(e)), `expected "${e}" in ${JSON.stringify(lines)}`);
     // Stored recipe untouched
