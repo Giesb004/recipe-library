@@ -68,7 +68,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['cookbook-logo-64.png', 'cookbook-touch-180.png'],
       manifest: {
         id: base,
         name: 'Recipe Library',
@@ -89,9 +89,9 @@ export default defineConfig({
         theme_color: '#f7f5f0',
         categories: ['food', 'lifestyle', 'productivity'],
         icons: [
-          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'cookbook-icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'cookbook-icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'cookbook-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

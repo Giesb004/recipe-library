@@ -71,7 +71,7 @@ All dependencies are bundled. The OCR engine and the Dutch and English language 
 ├── scripts/
 │   ├── e2e.mjs                End-to-end acceptance run in Chromium (npm run e2e)
 │   ├── serve.mjs              Static server that mimics GitHub Pages sub-paths
-│   └── generate-icons.mjs     Re-renders the PNG icons from public/favicon.svg
+│   └── generate-icons.mjs     Renders the icon sizes from public/cookbook-maskable-512.png
 ├── src/
 │   ├── types.ts               Versioned data model
 │   ├── db/

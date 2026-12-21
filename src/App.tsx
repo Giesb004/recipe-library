@@ -77,7 +77,7 @@ function Navigation({ active, hideOnPhone }: { active: string; hideOnPhone: bool
       {/* Tablet / desktop: sidebar */}
       <nav aria-label="Main" className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-surface px-3 py-6 md:flex">
         <div className="mb-8 flex items-center gap-2.5 px-3">
-          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-8 rounded-lg" />
+          <img src={`${import.meta.env.BASE_URL}cookbook-logo-64.png`} alt="" width={32} height={32} className="size-8" />
           <span className="font-serif text-[19px] font-semibold">Recipe Library</span>
         </div>
         <ul className="space-y-1">

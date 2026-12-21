@@ -1,32 +1,42 @@
-// Renders the PWA icons from SVG with the pre-installed Playwright Chromium.
-// Usage: node scripts/generate-icons.mjs
+// Render the icons for browser tabs, Android and iOS from the full-bleed master.
+// Usage: CHROMIUM_PATH=/path/to/chromium node scripts/generate-icons.mjs
 import { createRequire } from 'node:module';
-const { chromium } = createRequire(import.meta.url)('playwright');
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const svg = readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf8');
-// Maskable icons need the motif inside the central 80 % safe zone and a full-bleed background.
-const maskable = svg
-  .replace('rx="112"', 'rx="0"')
-  .replace('<g ', '<g transform="translate(51.2 51.2) scale(0.8)" ');
-
+const { chromium } = createRequire(import.meta.url)('playwright');
+const source = readFileSync(new URL('../public/cookbook-maskable-512.png', import.meta.url)).toString('base64');
 const targets = [
-  { file: 'pwa-192x192.png', size: 192, src: svg, transparent: true },
-  { file: 'pwa-512x512.png', size: 512, src: svg, transparent: true },
-  { file: 'maskable-512x512.png', size: 512, src: maskable, transparent: false },
-  // iOS ignores transparency; use the full-bleed variant with the same safe zone.
-  { file: 'apple-touch-icon.png', size: 180, src: maskable, transparent: false },
+  { file: 'cookbook-logo-64.png', size: 64, rounded: true },
+  { file: 'cookbook-icon-192.png', size: 192, rounded: true },
+  { file: 'cookbook-icon-512.png', size: 512, rounded: true },
+  { file: 'cookbook-touch-180.png', size: 180, rounded: false },
 ];
 
-const browser = await chromium.launch();
-const page = await browser.newPage({ deviceScaleFactor: 1 });
-for (const t of targets) {
-  await page.setViewportSize({ width: t.size, height: t.size });
-  await page.setContent(
-    `<html><body style="margin:0;background:transparent">${t.src.replace('<svg ', `<svg width="${t.size}" height="${t.size}" `)}</body></html>`,
-  );
-  const buf = await page.screenshot({ omitBackground: t.transparent, clip: { x: 0, y: 0, width: t.size, height: t.size } });
-  writeFileSync(new URL(`../public/${t.file}`, import.meta.url), buf);
-  console.log('wrote', t.file);
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+try {
+  const page = await browser.newPage();
+  const images = await page.evaluate(async ({ source, targets }) => {
+    const artwork = new Image();
+    artwork.src = 'data:image/png;base64,' + source;
+    await artwork.decode();
+
+    return targets.map(({ file, size, rounded }) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      if (rounded) {
+        ctx.roundRect(0, 0, size, size, size * 0.22);
+        ctx.clip();
+      }
+      ctx.drawImage(artwork, 0, 0, size, size);
+      return { file, data: canvas.toDataURL('image/png').split(',')[1] };
+    });
+  }, { source, targets });
+  for (const { file, data } of images) {
+    writeFileSync(new URL('../public/' + file, import.meta.url), Buffer.from(data, 'base64'));
+    console.log('wrote', file);
+  }
+} finally {
+  await browser.close();
 }
-await browser.close();

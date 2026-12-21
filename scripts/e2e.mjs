@@ -121,9 +121,19 @@ try {
     });
     assert(manifest.display === 'standalone', 'manifest standalone');
     assert(manifest.icons.some((i) => i.purpose === 'maskable'), 'maskable icon');
-    assert(manifest.start_url === BASE && manifest.scope === BASE, 'manifest scope/start_url');
-    const iconOk = await page.evaluate(async (base) => (await fetch(`${base}pwa-512x512.png`)).ok, BASE);
-    assert(iconOk, 'icon served');
+    assert(manifest.id === BASE && manifest.start_url === BASE && manifest.scope === BASE, 'app identity, launch URL and scope');
+    await context.setOffline(true);
+    const sizes = await page.evaluate(async (icons) => {
+      const link = (rel) => document.querySelector(`link[rel="${rel}"]`).href;
+      return Promise.all([...icons.map(({ src }) => src), link('icon'), link('apple-touch-icon')].map(async (src) => {
+        const image = new Image();
+        image.src = src;
+        await image.decode();
+        return `${image.naturalWidth}x${image.naturalHeight}`;
+      }));
+    }, manifest.icons);
+    await context.setOffline(false);
+    assert(sizes.join(',') === '192x192,512x512,512x512,64x64,180x180', 'all icon assets load offline at their advertised sizes');
     await shot('01-empty-library');
   });
 
