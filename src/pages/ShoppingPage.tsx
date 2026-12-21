@@ -13,7 +13,7 @@ import {
 } from '../db/repo';
 import { Dialog } from '../components/Dialog';
 import { useFeedback } from '../components/feedback';
-import { Button, EmptyState, IconButton, PageHeader, cx } from '../components/ui';
+import { Button, CheckIndicator, EmptyState, IconButton, LoadingState, PageHeader, cx } from '../components/ui';
 import { toUserMessage } from '../lib/errors';
 import { Link } from '../lib/router';
 import { formatShoppingListText } from '../lib/shoppingList';
@@ -59,23 +59,15 @@ function ItemRow({ item }: { item: ShoppingItem }) {
 
   return (
     <li className="group flex items-center gap-1">
-      <label className="flex min-h-12 flex-1 cursor-pointer items-center gap-3 py-1.5">
+      <label className="flex min-h-[3.15rem] min-w-0 flex-1 cursor-pointer items-center gap-3 py-2">
         <input
           type="checkbox"
           className="peer sr-only"
           checked={item.checked}
           onChange={() => void updateShoppingItem(item.id, { checked: !item.checked }).catch(fail)}
         />
-        <span
-          aria-hidden
-          className={cx(
-            'flex size-6 shrink-0 items-center justify-center rounded-md border-2 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent',
-            item.checked ? 'border-accent bg-accent text-accent-ink' : 'border-line',
-          )}
-        >
-          {item.checked && <Check className="size-4" strokeWidth={3} />}
-        </span>
-        <span className={cx('text-[16px] leading-snug', item.checked && 'text-ink-3 line-through decoration-ink-3/60')}>{item.text}</span>
+        <CheckIndicator checked={item.checked} />
+        <span className={cx('text-[15px] leading-relaxed [overflow-wrap:anywhere] sm:text-[16px]', item.checked && 'text-ink-3 line-through decoration-ink-3/60')}>{item.text}</span>
       </label>
       <IconButton label={`Edit ${item.text}`} size="sm" className="opacity-70 group-hover:opacity-100" onClick={() => setEditing(true)}>
         <Pencil className="size-4" />
@@ -91,10 +83,10 @@ function GroupCard({ group, items }: { group: ShoppingGroup; items: ShoppingItem
   const { toast, confirm } = useFeedback();
   const done = items.filter((i) => i.checked).length;
   return (
-    <section className={cx('card px-4 pt-3 pb-2', group.manual && 'border-dashed')} aria-label={group.title}>
-      <div className="flex items-start gap-2">
+    <section className="card min-w-0 px-4 pt-4 pb-2 sm:px-5" aria-label={group.title}>
+      <div className="flex items-start gap-2 border-b border-line pb-3">
         <div className="min-w-0 flex-1">
-          <h2 className="flex items-center gap-2 text-[16px] font-semibold">
+          <h2 className="flex items-center gap-2 text-[17px] font-extrabold tracking-tight">
             {group.manual && <UserPen className="size-4 text-accent" aria-hidden />}
             {group.recipeId && !group.manual ? (
               <Link to={`/recipe/${group.recipeId}`} className="truncate hover:underline">
@@ -104,7 +96,7 @@ function GroupCard({ group, items }: { group: ShoppingGroup; items: ShoppingItem
               <span className="truncate">{group.title}</span>
             )}
           </h2>
-          <p className="text-[13px] text-ink-3">
+          <p className="mt-1 text-[13px] font-semibold text-ink-3">
             {group.manual ? 'Added by you' : group.subtitle ?? 'From recipe'} · {done}/{items.length}
           </p>
         </div>
@@ -140,7 +132,7 @@ export function ShoppingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { toast, confirm } = useFeedback();
 
-  if (!groups || !items) return null;
+  if (!groups || !items) return <LoadingState />;
   const sortedGroups = [...groups].sort((a, b) => a.order - b.order || a.createdAt - b.createdAt);
   const checkedCount = items.filter((i) => i.checked).length;
   const text = formatShoppingListText(sortedGroups, items, false);
@@ -195,13 +187,13 @@ export function ShoppingPage() {
       />
 
       <form
-        className="mb-5 flex gap-2"
+        className="mb-6 flex max-w-2xl gap-2.5"
         onSubmit={(e) => {
           e.preventDefault();
           add();
         }}
       >
-        <input className="field h-12" placeholder="Add an item, e.g. coffee" aria-label="New shopping item" value={newItem} onChange={(e) => setNewItem(e.target.value)} />
+        <input className="field h-12 flex-1 bg-surface shadow-soft" placeholder="Add an item, e.g. coffee" aria-label="New shopping item" value={newItem} onChange={(e) => setNewItem(e.target.value)} />
         <Button type="submit" variant="primary" size="lg" icon={<Plus className="size-5" />} disabled={!newItem.trim()}>
           Add
         </Button>
@@ -212,7 +204,7 @@ export function ShoppingPage() {
           Add items above, use “Shopping list” on a recipe, or generate a list from the week planner.
         </EmptyState>
       ) : (
-        <div className="space-y-3">
+        <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
           {sortedGroups.map((g) => {
             const groupItems = items.filter((i) => i.groupId === g.id).sort((a, b) => a.order - b.order);
             if (!groupItems.length) return null;

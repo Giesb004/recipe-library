@@ -14,15 +14,15 @@ export function ServingControl({
 }) {
   const changed = value !== base;
   return (
-    <div className="flex items-center gap-2">
-      <div className={cx('inline-flex items-center rounded-full border border-line bg-surface', large ? 'p-1' : 'p-0.5')}>
-        <IconButton label="Fewer servings" size={large ? 'md' : 'sm'} disabled={value <= 1} onClick={() => onChange(Math.max(1, value - 1))}>
+    <div className="flex flex-wrap items-center gap-2">
+      <div className={cx('inline-flex items-center gap-1 rounded-xl bg-surface-2', large ? 'p-1.5' : 'p-1')}>
+        <IconButton label="Fewer servings" size="md" className="rounded-lg bg-surface text-ink shadow-soft" disabled={value <= 1} onClick={() => onChange(Math.max(1, value - 1))}>
           <Minus className="size-4" />
         </IconButton>
-        <output aria-live="polite" className={cx('min-w-[5.5rem] text-center font-medium tabular-nums', large ? 'text-[17px]' : 'text-[15px]')}>
+        <output aria-live="polite" className={cx('min-w-[5.75rem] text-center font-extrabold tabular-nums', large ? 'text-[17px]' : 'text-[14px]')}>
           {value} {value === 1 ? 'serving' : 'servings'}
         </output>
-        <IconButton label="More servings" size={large ? 'md' : 'sm'} disabled={value >= 99} onClick={() => onChange(Math.min(99, value + 1))}>
+        <IconButton label="More servings" size="md" className="rounded-lg bg-surface text-ink shadow-soft" disabled={value >= 99} onClick={() => onChange(Math.min(99, value + 1))}>
           <Plus className="size-4" />
         </IconButton>
       </div>
@@ -30,7 +30,7 @@ export function ServingControl({
         <button
           type="button"
           onClick={() => onChange(base)}
-          className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-medium text-accent hover:bg-accent-soft"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-bold text-accent hover:bg-accent-soft"
         >
           <RotateCcw className="size-3.5" aria-hidden /> Reset to {base}
         </button>

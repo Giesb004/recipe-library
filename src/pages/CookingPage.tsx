@@ -6,7 +6,7 @@ import { resetCookingProgress, saveCookingProgress } from '../db/repo';
 import { useFeedback } from '../components/feedback';
 import { IngredientList } from '../components/IngredientList';
 import { ServingControl } from '../components/ServingControl';
-import { Button, EmptyState, IconButton, ProgressBar, Segmented, cx } from '../components/ui';
+import { Button, EmptyState, IconButton, LoadingState, ProgressBar, Segmented, cx } from '../components/ui';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { goBack, navigate } from '../lib/router';
 import { canScale, scaleFactor } from '../lib/scaling';
@@ -47,7 +47,7 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
 
   const stepIds = useMemo(() => recipe?.steps.map((s) => s.id) ?? [], [recipe]);
 
-  if (recipe === undefined || (recipe && !progress)) return null;
+  if (recipe === undefined || (recipe && !progress)) return <LoadingState />;
   if (recipe === null || !progress) {
     return (
       <div className="px-4">
@@ -82,14 +82,14 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="sticky top-0 z-20 border-b border-line bg-canvas/95 px-3 pt-[max(env(safe-area-inset-top),0.5rem)] pb-3 backdrop-blur-md">
-        <div className="mx-auto flex max-w-3xl items-center gap-2">
-          <IconButton label="Close cooking mode" onClick={() => goBack(`/recipe/${recipe.id}`)}>
-            <X className="size-6" />
+      <header className="sticky top-0 z-20 border-b border-line bg-canvas/95 app-gutter pt-[max(env(safe-area-inset-top),1rem)] pb-4 backdrop-blur-md sm:pt-5">
+        <div className="mx-auto flex max-w-3xl items-center gap-3">
+          <IconButton label="Close cooking mode" variant="secondary" onClick={() => goBack(`/recipe/${recipe.id}`)}>
+            <X className="size-5" />
           </IconButton>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-serif text-[19px] font-semibold">{recipe.title}</p>
-            <p className="flex items-center gap-1 text-[12px] text-ink-3">
+            <h1 className="truncate text-[19px] font-extrabold tracking-tight sm:text-[25px]">{recipe.title}</h1>
+            <p className="mt-0.5 flex items-center gap-1.5 text-[12px] font-semibold text-ink-3">
               {wakeLock === 'active' ? <Sun className="size-3.5" aria-hidden /> : <SunDim className="size-3.5" aria-hidden />}
               {wakeLock === 'active'
                 ? 'Screen stays on'
@@ -105,7 +105,7 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
           </IconButton>
         </div>
         {total > 0 && (
-          <div className="mx-auto mt-3 flex max-w-3xl items-center gap-3 px-1">
+          <div className="mx-auto mt-4 flex max-w-3xl items-center gap-3">
             <ProgressBar value={doneSteps / total} label="Cooking progress" />
             <span className="shrink-0 text-[13px] font-medium text-ink-2 tabular-nums">
               {doneSteps}/{total} steps
@@ -114,8 +114,8 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
         )}
       </header>
 
-      <div className="mx-auto max-w-3xl px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))]">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="app-gutter mx-auto max-w-4xl pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:pt-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Segmented
             label="Show"
             value={tab}
@@ -128,7 +128,7 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
           {tab === 'steps' && total > 0 && (
             <button
               type="button"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-accent hover:bg-accent-soft"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-bold text-accent hover:bg-accent-soft"
               aria-pressed={progress.stepMode}
               onClick={() => update({ stepMode: !progress.stepMode })}
             >
@@ -163,12 +163,12 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
         {tab === 'steps' && total === 0 && <p className="text-[17px] text-ink-3">This recipe has no steps.</p>}
 
         {tab === 'steps' && total > 0 && !progress.stepMode && (
-          <ol className="space-y-3 animate-fade-in">
+          <ol className="divide-y divide-line animate-fade-in">
             {recipe.steps.map((step, i) => {
               const done = checkedSteps.has(step.id);
               return (
                 <li key={step.id}>
-                  <label className={cx('flex cursor-pointer gap-4 rounded-2xl border p-4 transition-colors', done ? 'border-transparent bg-surface-2' : 'border-line bg-surface')}>
+                  <label className={cx('flex cursor-pointer gap-4 py-5 transition-colors', done && 'text-ink-3')}>
                     <input
                       type="checkbox"
                       className="peer sr-only"
@@ -178,14 +178,14 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
                     <span
                       aria-hidden
                       className={cx(
-                        'flex size-9 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent',
+                        'grid size-10 shrink-0 place-items-center rounded-xl text-[15px] font-extrabold transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent',
                         done ? 'bg-accent text-accent-ink' : 'bg-accent-soft text-accent',
                       )}
                     >
                       {done ? <Check className="size-5" strokeWidth={3} /> : i + 1}
                     </span>
                     <span className="sr-only">Step {i + 1}: </span>
-                    <span className={cx('pt-1 text-[19px] leading-relaxed whitespace-pre-line', done && 'text-ink-3')}>{step.text}</span>
+                    <span className="pt-1 text-[19px] leading-[1.7] whitespace-pre-line [overflow-wrap:anywhere] sm:text-[21px]">{step.text}</span>
                   </label>
                 </li>
               );
@@ -194,11 +194,11 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
         )}
 
         {tab === 'steps' && total > 0 && progress.stepMode && (
-          <div className="animate-fade-in" key={current}>
-            <p className="mb-2 text-[14px] font-medium text-ink-3">
+          <div className="animate-fade-in rounded-[1.55rem] bg-surface p-5 shadow-soft sm:p-8 lg:p-10" key={current}>
+            <p className="mb-4 text-[14px] font-extrabold text-accent">
               Step {current + 1} of {total}
             </p>
-            <p className="font-serif text-[26px] leading-snug whitespace-pre-line md:text-[30px]">{recipe.steps[current].text}</p>
+            <p className="text-[clamp(1.5rem,4vw,2.1rem)] leading-[1.5] font-semibold tracking-[-0.025em] whitespace-pre-line [overflow-wrap:anywhere]">{recipe.steps[current].text}</p>
             <label className="mt-6 inline-flex cursor-pointer items-center gap-3 rounded-full border border-line bg-surface px-4 py-2.5 text-[16px]">
               <input
                 type="checkbox"
@@ -213,7 +213,7 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
       </div>
 
       {tab === 'steps' && total > 0 && progress.stepMode && (
-        <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface/95 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur-md">
+        <div className="app-gutter fixed inset-x-0 bottom-0 border-t border-line bg-surface/95 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)] backdrop-blur-md">
           <div className="mx-auto flex max-w-3xl gap-3">
             <Button size="lg" className="flex-1" disabled={current === 0} icon={<ChevronLeft className="size-5" />} onClick={() => update({ currentStep: current - 1 })}>
               Previous

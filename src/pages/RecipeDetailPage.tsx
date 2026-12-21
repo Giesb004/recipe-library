@@ -26,33 +26,39 @@ import {
 import { Dialog } from '../components/Dialog';
 import { useFeedback } from '../components/feedback';
 import { IngredientList } from '../components/IngredientList';
+import { RecipeCoverFallback } from '../components/RecipeVisuals';
 import { ServingControl } from '../components/ServingControl';
-import { Button, EmptyState, IconButton, Notice, Tag } from '../components/ui';
+import { Button, EmptyState, IconButton, LoadingState, Notice, Tag } from '../components/ui';
 import { useImageUrl } from '../hooks/useImageUrl';
 import { formatDay, fromDateKey, toDateKey } from '../lib/dates';
 import { formatDuration } from '../lib/duration';
 import { toUserMessage } from '../lib/errors';
 import { goBack, Link, navigate } from '../lib/router';
+import { recipeTotalTime } from '../lib/recipeModel';
 import { canScale, scaleFactor } from '../lib/scaling';
 import type { Recipe } from '../types';
 
-function Times({ recipe }: { recipe: Recipe }) {
+function RecipeSummary({ recipe }: { recipe: Recipe }) {
+  const total = recipeTotalTime(recipe);
   const items = [
     ['Prep', recipe.prepTime],
     ['Cook', recipe.cookTime],
-    ['Total', recipe.totalTime],
   ].filter((x): x is [string, number] => typeof x[1] === 'number' && x[1] > 0);
-  if (!items.length) return null;
+  if (!total && !recipe.servings && !items.length) return null;
   return (
-    <dl className="flex flex-wrap gap-x-6 gap-y-2">
-      {items.map(([label, minutes]) => (
-        <div key={label} className="flex items-center gap-1.5 text-[14px]">
-          <Clock className="size-4 text-ink-3" aria-hidden />
-          <dt className="text-ink-3">{label}</dt>
-          <dd className="font-medium text-ink">{formatDuration(minutes)}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="space-y-2 text-[14px]">
+      <div className="flex flex-wrap gap-x-5 gap-y-2 font-bold text-ink-2">
+        {total && <span className="inline-flex items-center gap-2"><Clock className="size-4 text-accent" aria-hidden /><span className="sr-only">Total time </span>{formatDuration(total)}</span>}
+        {recipe.servings && <span className="inline-flex items-center gap-2"><Users className="size-4 text-accent" aria-hidden />{recipe.servings} {recipe.servings === 1 ? 'serving' : 'servings'}</span>}
+      </div>
+      {items.length > 0 && (
+        <dl className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-3">
+          {items.map(([label, minutes]) => (
+            <div key={label} className="flex gap-1.5"><dt>{label}</dt><dd className="font-bold">{formatDuration(minutes)}</dd></div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }
 
@@ -147,8 +153,9 @@ export function RecipeDetailPage({ recipeId }: { recipeId: string }) {
   const [servings, setServings] = useState<number | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
+  const [checked, setChecked] = useState<Set<string>>(() => new Set());
 
-  if (recipe === undefined) return null;
+  if (recipe === undefined) return <LoadingState />;
   if (recipe === null) {
     return (
       <EmptyState icon={<ChefHat className="size-7" />} title="Recipe not found" action={<Button onClick={() => navigate('/')}>Back to recipes</Button>}>
@@ -211,7 +218,7 @@ export function RecipeDetailPage({ recipeId }: { recipeId: string }) {
 
   return (
     <article className="animate-fade-in">
-      <div className="sticky top-0 z-20 -mx-4 flex items-center gap-1 bg-canvas/90 px-2 pt-[max(env(safe-area-inset-top),0.5rem)] pb-2 backdrop-blur-md md:static md:mx-0 md:bg-transparent md:px-0 md:pt-6 md:backdrop-blur-none">
+      <div className="sticky top-0 z-20 -mx-(--app-gutter) mb-2 flex items-center gap-1 bg-canvas/95 px-3 pt-[max(env(safe-area-inset-top),0.6rem)] pb-2 backdrop-blur-md md:static md:mx-0 md:mb-5 md:bg-transparent md:px-0 md:pt-6 md:backdrop-blur-none">
         <IconButton label="Back" onClick={() => goBack('/')}>
           <ArrowLeft className="size-5" />
         </IconButton>
@@ -231,43 +238,38 @@ export function RecipeDetailPage({ recipeId }: { recipeId: string }) {
         </IconButton>
       </div>
 
-      {imageUrl && (
-        <div className="mb-5 overflow-hidden rounded-3xl bg-surface-2">
-          <img src={imageUrl} alt="" className="max-h-[420px] w-full object-cover" />
-          {recipe.coverCredit && <CoverAttribution credit={recipe.coverCredit} />}
-        </div>
-      )}
-
-      <header className="mb-6 space-y-3">
-        <h1 className="font-serif text-[30px] leading-tight font-semibold tracking-tight text-balance md:text-[38px]">{recipe.title || 'Untitled recipe'}</h1>
-        {(recipe.categories.length > 0 || recipe.tags.length > 0) && (
-          <div className="flex flex-wrap gap-1.5">
-            {recipe.categories.map((c) => (
-              <Tag key={c}>{c}</Tag>
-            ))}
-            {recipe.tags.map((t) => (
-              <Tag key={t}>#{t}</Tag>
-            ))}
+      <header className="mb-8 grid items-center gap-5 md:mb-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-9 xl:gap-13">
+        <figure className="m-0 min-w-0">
+          <div className="overflow-hidden rounded-[1.3rem] bg-surface-2 sm:rounded-[1.65rem]">
+            {imageUrl ? (
+              <img src={imageUrl} alt="" fetchPriority="high" className="aspect-[4/3] max-h-[28rem] w-full object-cover sm:aspect-[16/10] lg:aspect-[5/4]" />
+            ) : <RecipeCoverFallback recipe={recipe} className="aspect-[2.4] w-full lg:aspect-[5/4]" />}
           </div>
-        )}
-        <Times recipe={recipe} />
+          {imageUrl && recipe.coverCredit && <figcaption><CoverAttribution credit={recipe.coverCredit} /></figcaption>}
+        </figure>
+
+        <div className="min-w-0 space-y-4 sm:space-y-5">
+          <h1 className="page-title lg:text-[clamp(2rem,4vw,3.8rem)]">{recipe.title || 'Untitled recipe'}</h1>
+          <RecipeSummary recipe={recipe} />
+          {(recipe.categories.length > 0 || recipe.tags.length > 0) && (
+            <div className="flex flex-wrap gap-1.5">
+              {recipe.categories.map((category) => <Tag key={'category-' + category}>{category}</Tag>)}
+              {recipe.tags.map((tag) => <Tag key={'tag-' + tag}>#{tag}</Tag>)}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" size="lg" className="w-full min-[440px]:w-auto" icon={<ChefHat className="size-5" />} onClick={() => navigate(`/recipe/${recipe.id}/cook`)}>
+              Start cooking
+            </Button>
+            <Button className="flex-1 min-[440px]:flex-none" icon={<ShoppingBasket className="size-[18px]" />} onClick={addToShopping}>Shopping list</Button>
+            <Button className="flex-1 min-[440px]:flex-none" icon={<CalendarPlus className="size-[18px]" />} onClick={() => setPlanOpen(true)}>Plan</Button>
+          </div>
+        </div>
       </header>
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        <Button variant="primary" size="lg" icon={<ChefHat className="size-5" />} onClick={() => navigate(`/recipe/${recipe.id}/cook`)}>
-          Start cooking
-        </Button>
-        <Button size="lg" icon={<ShoppingBasket className="size-5" />} onClick={addToShopping}>
-          Shopping list
-        </Button>
-        <Button size="lg" icon={<CalendarPlus className="size-5" />} onClick={() => setPlanOpen(true)}>
-          Plan
-        </Button>
-      </div>
-
-      <div className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-10">
-        <section aria-labelledby="ingredients-heading" className="md:sticky md:top-6 md:self-start">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="grid gap-9 border-t border-line pt-7 sm:gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12 lg:pt-9 xl:gap-16">
+        <section aria-labelledby="ingredients-heading" className="min-w-0 lg:self-start">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 id="ingredients-heading" className="section-title">
               Ingredients
             </h2>
@@ -279,21 +281,26 @@ export function RecipeDetailPage({ recipeId }: { recipeId: string }) {
               <MissingServings recipe={recipe} />
             )}
           </div>
-          <IngredientList recipe={recipe} factor={factor} />
+          <IngredientList recipe={recipe} factor={factor} checked={checked} onToggle={(id) => setChecked((previous) => {
+            const next = new Set(previous);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+          })} />
         </section>
 
         <section aria-labelledby="steps-heading">
-          <h2 id="steps-heading" className="section-title mb-3">
+          <h2 id="steps-heading" className="section-title mb-5">
             Preparation
           </h2>
           {recipe.steps.length === 0 ? (
             <p className="text-[15px] text-ink-3">No steps yet.</p>
           ) : (
-            <ol className="space-y-5">
+            <ol className="space-y-6">
               {recipe.steps.map((step, i) => (
                 <li key={step.id} className="flex gap-4">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[14px] font-semibold text-accent">{i + 1}</span>
-                  <p className="pt-1 text-[16px] leading-relaxed whitespace-pre-line">{step.text}</p>
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-[14px] font-extrabold text-accent">{i + 1}</span>
+                  <p className="pt-1 text-[16px] leading-[1.75] whitespace-pre-line [overflow-wrap:anywhere]">{step.text}</p>
                 </li>
               ))}
             </ol>

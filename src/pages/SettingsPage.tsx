@@ -41,18 +41,34 @@ import { BackupError } from '../lib/backup';
 import { downloadBlob } from '../lib/download';
 import { toUserMessage } from '../lib/errors';
 import { downloadOcrAssets, isOcrAvailableOffline, removeOcrAssets } from '../lib/ocr';
-import { useRoute } from '../lib/router';
+import { Link, useRoute } from '../lib/router';
 import { formatBytes, getStorageInfo, recipeSizeEstimate, requestPersistentStorage, type StorageInfo } from '../lib/storage';
 import type { ThemePreference } from '../types';
 
 function Section({ id, title, icon, children }: { id?: string; title: string; icon: ReactNode; children: ReactNode }) {
   return (
-    <section id={id} className="card scroll-mt-24 p-4 md:p-5" aria-labelledby={id ? `${id}-title` : undefined}>
-      <h2 id={id ? `${id}-title` : undefined} className="mb-4 flex items-center gap-2 text-[17px] font-semibold">
-        <span className="text-accent">{icon}</span>
+    <section id={id} className="scroll-mt-5 p-4 sm:p-5 lg:px-6" aria-labelledby={id ? `${id}-title` : undefined}>
+      <h3 id={id ? `${id}-title` : undefined} className="mb-3.5 flex items-center gap-2.5 text-[16px] font-extrabold tracking-tight sm:text-[17px]">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent [&>svg]:size-[17px]" aria-hidden>{icon}</span>
         {title}
-      </h2>
+      </h3>
       <div className="space-y-4">{children}</div>
+    </section>
+  );
+}
+
+const SETTINGS_GROUPS = {
+  preferences: 'Preferences',
+  data: 'Data and storage',
+  recipes: 'Import and categories',
+  app: 'App',
+} as const;
+
+function SettingsGroup({ id, children }: { id: keyof typeof SETTINGS_GROUPS; children: ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-5" aria-labelledby={id + '-heading'}>
+      <h2 id={id + '-heading'} className="section-title mb-3">{SETTINGS_GROUPS[id]}</h2>
+      <div className="card divide-y divide-line">{children}</div>
     </section>
   );
 }
@@ -306,7 +322,7 @@ function BackupSection() {
         <Button icon={<CloudUpload className="size-5" />} loading={busy === 'import'} disabled={busy !== null} onClick={() => fileRef.current?.click()}>
           Restore from file
         </Button>
-        <input ref={fileRef} type="file" accept=".zip,application/zip" className="sr-only" tabIndex={-1} onChange={(e) => void onFile(e.target.files?.[0])} />
+        <input ref={fileRef} type="file" accept=".zip,application/zip" aria-label="Backup ZIP file" className="sr-only" tabIndex={-1} onChange={(e) => void onFile(e.target.files?.[0])} />
       </div>
       <Toggle
         label="Monthly backup reminder"
@@ -536,52 +552,83 @@ export function SettingsPage() {
   const route = useRoute();
   const section = route.query.get('section');
   useEffect(() => {
-    if (section) document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (section) document.getElementById(section)?.scrollIntoView({ block: 'start' });
   }, [section]);
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-5xl">
       <PageHeader title="Settings" />
-      <div className="space-y-4">
-        <Section title="Appearance" icon={<Sun className="size-5" />}>
-          <Segmented<ThemePreference>
-            label="Theme"
-            value={theme}
-            onChange={setTheme}
-            options={[
-              { value: 'system', label: 'System', icon: <Monitor className="size-4" aria-hidden /> },
-              { value: 'light', label: 'Light', icon: <Sun className="size-4" aria-hidden /> },
-              { value: 'dark', label: 'Dark', icon: <Moon className="size-4" aria-hidden /> },
-            ]}
-          />
-        </Section>
-        <Section id="cloud" title="Cloud backup" icon={<CloudUpload className="size-5" />}>
-          <CloudSettings />
-        </Section>
-        <BackupSection />
-        <StorageSection />
-        <OcrSection />
-        <Section title="AI import" icon={<ShieldCheck className="size-5" />}>
-          <p className="text-[14px] text-ink-2">
-            Read with AI sends selected recipe text or photos to Cloudflare for recognition. The private import code is excluded from backups.
-          </p>
-          {aiCode && (
-            <Button onClick={() => void setAiCode('').then(() => toast('Import code removed.')).catch(() => toast('Could not remove the code.', 'error'))}>
-              Forget import code
-            </Button>
-          )}
-        </Section>
-        <CategoriesSection />
-        <InstallSection />
-        <Section title="About" icon={<Info className="size-5" />}>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
-            <dt className="text-ink-3">Version</dt>
-            <dd>{__APP_VERSION__}</dd>
-            <dt className="text-ink-3">Data</dt>
-            <dd>Recipes are stored on this device. Cloud backup and AI import are optional.</dd>
-          </dl>
-        </Section>
-        <ResetSection />
+      <div className="grid items-start gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] xl:gap-9">
+        <nav className="sticky top-6 hidden lg:block" aria-label="Settings sections">
+          <ul className="space-y-1">
+            {Object.entries(SETTINGS_GROUPS).map(([id, title]) => (
+              <li key={id}>
+                <Link
+                  to={'/settings?section=' + id}
+                  className={section === id
+                    ? 'block rounded-xl bg-accent-soft px-3 py-2.5 text-[13px] font-extrabold text-accent'
+                    : 'block rounded-xl px-3 py-2.5 text-[13px] font-bold text-ink-2 hover:bg-surface-2'}
+                >
+                  {title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="min-w-0 space-y-7 sm:space-y-9">
+          <SettingsGroup id="preferences">
+            <Section title="Appearance" icon={<Sun className="size-5" />}>
+              <Segmented<ThemePreference>
+                label="Theme"
+                value={theme}
+                onChange={setTheme}
+                className="w-full max-w-83 [&>button]:flex-1"
+                options={[
+                  { value: 'system', label: 'System', icon: <Monitor className="size-4" aria-hidden /> },
+                  { value: 'light', label: 'Light', icon: <Sun className="size-4" aria-hidden /> },
+                  { value: 'dark', label: 'Dark', icon: <Moon className="size-4" aria-hidden /> },
+                ]}
+              />
+            </Section>
+          </SettingsGroup>
+
+          <SettingsGroup id="data">
+            <Section id="cloud" title="Cloud backup" icon={<CloudUpload className="size-5" />}>
+              <CloudSettings />
+            </Section>
+            <BackupSection />
+            <StorageSection />
+          </SettingsGroup>
+
+          <SettingsGroup id="recipes">
+            <OcrSection />
+            <Section title="AI import" icon={<ShieldCheck className="size-5" />}>
+              <p className="text-[14px] text-ink-2">
+                Read with AI sends selected recipe text or photos to Cloudflare for recognition. The private import code is excluded from backups.
+              </p>
+              {aiCode && (
+                <Button onClick={() => void setAiCode('').then(() => toast('Import code removed.')).catch(() => toast('Could not remove the code.', 'error'))}>
+                  Forget import code
+                </Button>
+              )}
+            </Section>
+            <CategoriesSection />
+          </SettingsGroup>
+
+          <SettingsGroup id="app">
+            <InstallSection />
+            <Section title="About" icon={<Info className="size-5" />}>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
+                <dt className="text-ink-3">Version</dt>
+                <dd>{__APP_VERSION__}</dd>
+                <dt className="text-ink-3">Data</dt>
+                <dd>Recipes are stored on this device. Cloud backup and AI import are optional.</dd>
+              </dl>
+            </Section>
+            <ResetSection />
+          </SettingsGroup>
+        </div>
       </div>
     </div>
   );

@@ -92,24 +92,24 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           </label>
         )}
       </Dialog>
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4 md:bottom-6">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-height)+0.75rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4 md:bottom-6">
         {toasts.map((t) => (
           <div
             key={t.id}
             role={t.tone === 'error' ? 'alert' : 'status'}
             className={cx(
-              'pointer-events-auto flex max-w-md animate-slide-up items-center gap-3 rounded-2xl px-4 py-3 text-[14px] shadow-lg',
-              'bg-ink text-canvas',
+              'pointer-events-auto flex max-w-md animate-slide-up items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-[14px] font-semibold text-ink shadow-overlay',
+              t.tone === 'error' && 'border-danger/35',
             )}
           >
-            {t.tone === 'success' && <CheckCircle2 className="size-5 shrink-0 text-accent-soft" aria-hidden />}
-            {t.tone === 'error' && <AlertCircle className="size-5 shrink-0 text-danger-soft" aria-hidden />}
-            {t.tone === 'info' && <Info className="size-5 shrink-0" aria-hidden />}
+            {t.tone === 'success' && <CheckCircle2 className="size-5 shrink-0 text-accent" aria-hidden />}
+            {t.tone === 'error' && <AlertCircle className="size-5 shrink-0 text-danger" aria-hidden />}
+            {t.tone === 'info' && <Info className="size-5 shrink-0 text-ink-3" aria-hidden />}
             <span className="flex-1">{t.message}</span>
             {t.action && (
               <button
                 type="button"
-                className="font-semibold underline-offset-2 hover:underline"
+                className="min-h-8 font-extrabold text-accent underline-offset-2 hover:underline"
                 onClick={() => {
                   t.action?.onClick();
                   setToasts((all) => all.filter((x) => x.id !== t.id));
