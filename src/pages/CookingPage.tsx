@@ -42,7 +42,7 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
   // Persist on every change so progress survives closing the app.
   useEffect(() => {
     if (!progress) return;
-    saveCookingProgress(progress).catch(() => toast('Cooking progress could not be saved on this device.', 'error'));
+    saveCookingProgress(progress).catch(() => toast('Je kookvoortgang kon niet worden opgeslagen.', 'error'));
   }, [progress, toast]);
 
   const stepIds = useMemo(() => recipe?.steps.map((s) => s.id) ?? [], [recipe]);
@@ -51,7 +51,7 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
   if (recipe === null || !progress) {
     return (
       <div className="px-4">
-        <EmptyState icon={<X className="size-7" />} title="Recipe not found" action={<Button onClick={() => navigate('/')}>Back to recipes</Button>} />
+        <EmptyState icon={<X className="size-7" />} title="Recept niet gevonden" action={<Button onClick={() => navigate('/')}>Terug naar recepten</Button>} />
       </div>
     );
   }
@@ -70,9 +70,9 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
 
   const reset = async () => {
     const ok = await confirm({
-      title: 'Reset cooking progress?',
-      message: 'All check marks for this recipe will be cleared. The recipe itself is not changed.',
-      confirmLabel: 'Reset',
+      title: 'Opnieuw beginnen?',
+      message: 'Alle vinkjes bij dit recept worden gewist. Het recept zelf verandert niet.',
+      confirmLabel: 'Opnieuw beginnen',
     });
     if (!ok) return;
     await resetCookingProgress(recipe.id);
@@ -84,31 +84,25 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
     <div className="min-h-dvh bg-canvas">
       <header className="sticky top-0 z-20 border-b border-line bg-canvas/95 app-gutter pt-[max(env(safe-area-inset-top),1rem)] pb-4 backdrop-blur-md sm:pt-5">
         <div className="mx-auto flex max-w-3xl items-center gap-3">
-          <IconButton label="Close cooking mode" variant="secondary" onClick={() => goBack(`/recipe/${recipe.id}`)}>
+          <IconButton label="Kookstand sluiten" variant="secondary" onClick={() => goBack(`/recipe/${recipe.id}`)}>
             <X className="size-5" />
           </IconButton>
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[19px] font-extrabold tracking-tight sm:text-[25px]">{recipe.title}</h1>
             <p className="mt-0.5 flex items-center gap-1.5 text-[12px] font-semibold text-ink-3">
               {wakeLock === 'active' ? <Sun className="size-3.5" aria-hidden /> : <SunDim className="size-3.5" aria-hidden />}
-              {wakeLock === 'active'
-                ? 'Screen stays on'
-                : wakeLock === 'unsupported'
-                  ? 'Your device may dim the screen'
-                  : wakeLock === 'denied'
-                    ? 'Screen may dim (keep-awake not allowed)'
-                    : 'Screen may dim'}
+              {wakeLock === 'active' ? 'Scherm blijft aan' : 'Scherm kan uitgaan'}
             </p>
           </div>
-          <IconButton label="Reset cooking progress" onClick={() => void reset()}>
+          <IconButton label="Kookvoortgang wissen" onClick={() => void reset()}>
             <RotateCcw className="size-5" />
           </IconButton>
         </div>
         {total > 0 && (
           <div className="mx-auto mt-4 flex max-w-3xl items-center gap-3">
-            <ProgressBar value={doneSteps / total} label="Cooking progress" />
+            <ProgressBar value={doneSteps / total} label="Kookvoortgang" />
             <span className="shrink-0 text-[13px] font-medium text-ink-2 tabular-nums">
-              {doneSteps}/{total} steps
+              {doneSteps}/{total} stappen
             </span>
           </div>
         )}
@@ -117,12 +111,12 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
       <div className="app-gutter mx-auto max-w-4xl pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:pt-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Segmented
-            label="Show"
+            label="Tonen"
             value={tab}
             onChange={setTab}
             options={[
-              { value: 'ingredients', label: 'Ingredients' },
-              { value: 'steps', label: 'Steps' },
+              { value: 'ingredients', label: 'Ingrediënten' },
+              { value: 'steps', label: 'Stappen' },
             ]}
           />
           {tab === 'steps' && total > 0 && (
@@ -133,7 +127,7 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
               onClick={() => update({ stepMode: !progress.stepMode })}
             >
               <ListChecks className="size-4" aria-hidden />
-              {progress.stepMode ? 'Show all steps' : 'One step at a time'}
+              {progress.stepMode ? 'Alle stappen tonen' : 'Stap voor stap'}
             </button>
           )}
         </div>
@@ -154,13 +148,13 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
             />
             {total > 0 && (
               <Button variant="primary" size="lg" className="mt-8 w-full" onClick={() => setTab('steps')} icon={<ChevronRight className="size-5" />}>
-                Go to steps
+                Naar de stappen
               </Button>
             )}
           </div>
         )}
 
-        {tab === 'steps' && total === 0 && <p className="text-[17px] text-ink-3">This recipe has no steps.</p>}
+        {tab === 'steps' && total === 0 && <p className="text-[17px] text-ink-3">Dit recept heeft geen stappen.</p>}
 
         {tab === 'steps' && total > 0 && !progress.stepMode && (
           <ol className="divide-y divide-line animate-fade-in">
@@ -184,7 +178,7 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
                     >
                       {done ? <Check className="size-5" strokeWidth={3} /> : i + 1}
                     </span>
-                    <span className="sr-only">Step {i + 1}: </span>
+                    <span className="sr-only">Stap {i + 1}: </span>
                     <span className="pt-1 text-[19px] leading-[1.7] whitespace-pre-line [overflow-wrap:anywhere] sm:text-[21px]">{step.text}</span>
                   </label>
                 </li>
@@ -196,7 +190,7 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
         {tab === 'steps' && total > 0 && progress.stepMode && (
           <div className="animate-fade-in rounded-[1.55rem] bg-surface p-5 shadow-soft sm:p-8 lg:p-10" key={current}>
             <p className="mb-4 text-[14px] font-extrabold text-accent">
-              Step {current + 1} of {total}
+              Stap {current + 1} van {total}
             </p>
             <p className="text-[clamp(1.5rem,4vw,2.1rem)] leading-[1.5] font-semibold tracking-[-0.025em] whitespace-pre-line [overflow-wrap:anywhere]">{recipe.steps[current].text}</p>
             <label className="mt-6 inline-flex cursor-pointer items-center gap-3 rounded-full border border-line bg-surface px-4 py-2.5 text-[16px]">
@@ -206,7 +200,7 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
                 checked={checkedSteps.has(recipe.steps[current].id)}
                 onChange={() => update({ checkedSteps: toggleIn(progress.checkedSteps, recipe.steps[current].id) })}
               />
-              Done
+              Klaar
             </label>
           </div>
         )}
@@ -216,7 +210,7 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
         <div className="app-gutter fixed inset-x-0 bottom-0 border-t border-line bg-surface/95 pt-3 pb-[max(env(safe-area-inset-bottom),1rem)] backdrop-blur-md">
           <div className="mx-auto flex max-w-3xl gap-3">
             <Button size="lg" className="flex-1" disabled={current === 0} icon={<ChevronLeft className="size-5" />} onClick={() => update({ currentStep: current - 1 })}>
-              Previous
+              Vorige
             </Button>
             {current < total - 1 ? (
               <Button
@@ -230,7 +224,7 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
                   })
                 }
               >
-                Next <ChevronRight className="size-5" aria-hidden />
+                Volgende <ChevronRight className="size-5" aria-hidden />
               </Button>
             ) : (
               <Button
@@ -240,10 +234,10 @@ export function CookingPage({ recipeId }: { recipeId: string }) {
                 icon={<Check className="size-5" />}
                 onClick={() => {
                   update({ checkedSteps: Array.from(new Set([...progress.checkedSteps, recipe.steps[current].id])) });
-                  toast('Enjoy your meal!');
+                  toast('Eet smakelijk!');
                 }}
               >
-                Finish
+                Afronden
               </Button>
             )}
           </div>

@@ -1,7 +1,7 @@
 import { UserFacingError } from './errors';
 import { parseRecipeText } from './recipeParser';
 
-export const linkHint = 'This is a conversation link. In ChatGPT, select and share the recipe text or copy the answer and tap Paste from ChatGPT.';
+export const linkHint = 'Dit is een link naar een gesprek. Selecteer en deel in ChatGPT de recepttekst, of kopieer het antwoord en tik op Plakken uit ChatGPT.';
 
 export function isSharedLink(text: string): boolean {
   return /^https?:\/\/\S+$/i.test(text.trim()) ||
@@ -29,11 +29,11 @@ export function cleanChatText(text: string): string {
 }
 
 export function parseSharedRecipe(text: string) {
-  if (text.length > 24000) throw new UserFacingError('Select just one recipe of up to 24,000 characters.');
+  if (text.length > 24000) throw new UserFacingError('Kies één recept van maximaal 24.000 tekens.');
   if (isSharedLink(text)) throw new UserFacingError(linkHint);
   const result = parseRecipeText(cleanChatText(text));
   if (!result.recipe.steps.length && !result.recipe.ingredientGroups.some((group) => group.ingredients.length)) {
-    throw new UserFacingError('No ingredients or steps found. Copy the full recipe and try again.');
+    throw new UserFacingError('Geen ingrediënten of stappen gevonden. Kopieer het hele recept en probeer het opnieuw.');
   }
   return result;
 }

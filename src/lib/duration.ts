@@ -46,12 +46,12 @@ export function parseDuration(input: string): number | null {
   return minutes > 0 && minutes < 60 * 24 * 7 ? minutes : null;
 }
 
-/** Formats minutes as "45 min", "1 h 20 min". */
+/** Formats minutes as "45 min", "1 u 20 min". */
 export function formatDuration(minutes: number | null | undefined): string {
   if (minutes === null || minutes === undefined || !Number.isFinite(minutes) || minutes <= 0) return '';
   const h = Math.floor(minutes / 60);
   const m = Math.round(minutes % 60);
   if (h === 0) return `${m} min`;
-  if (m === 0) return `${h} h`;
-  return `${h} h ${m} min`;
+  if (m === 0) return `${h} u`;
+  return `${h} u ${m} min`;
 }

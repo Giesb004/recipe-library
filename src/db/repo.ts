@@ -88,7 +88,7 @@ export async function cleanupOrphanImages(): Promise<number> {
 
 function prepareForSave(recipe: Recipe): Recipe {
   const normalized = normalizeRecipe({ ...recipe, updatedAt: Date.now() });
-  if (!normalized) throw new UserFacingError('This recipe could not be saved because it is incomplete.');
+  if (!normalized) throw new UserFacingError('Dit recept is niet compleet en kon niet worden opgeslagen.');
   // Drop empty ingredient lines and steps the user left blank.
   normalized.ingredientGroups = normalized.ingredientGroups
     .map((g) => ({ ...g, ingredients: g.ingredients.filter((i) => i.name.trim() || i.originalText.trim()) }))
@@ -105,7 +105,7 @@ export async function findDuplicatesFor(recipe: Recipe): Promise<DuplicateMatch[
 
 /** Saves (creates or updates) a recipe and registers its categories. */
 export async function saveRecipe(recipe: Recipe, draftKey?: string): Promise<Recipe> {
-  if (!recipe.title.trim()) throw new UserFacingError('Give the recipe a title before saving.');
+  if (!recipe.title.trim()) throw new UserFacingError('Geef het recept eerst een titel.');
   const toSave = prepareForSave(recipe);
   await db.transaction('rw', db.recipes, db.categories, db.drafts, async () => {
     const existing = await db.recipes.get(toSave.id);
@@ -130,12 +130,12 @@ export async function setRecipeServings(id: string, servings: number): Promise<v
 
 export async function duplicateRecipe(id: string): Promise<Recipe> {
   const original = await db.recipes.get(id);
-  if (!original) throw new UserFacingError('This recipe no longer exists.');
+  if (!original) throw new UserFacingError('Dit recept bestaat niet meer.');
   const now = Date.now();
   const copy: Recipe = {
     ...structuredClone(original),
     id: createId(),
-    title: `${original.title} (copy)`,
+    title: `${original.title} (kopie)`,
     favorite: false,
     createdAt: now,
     updatedAt: now,
@@ -224,7 +224,7 @@ export async function addImportDraft(draft: Omit<Draft, 'updatedAt' | 'key'>): P
     await db.drafts.add({ ...draft, key: 'import', updatedAt: Date.now() });
   } catch (error) {
     if (error instanceof Error && error.name === 'ConstraintError') {
-      throw new UserFacingError('A pending import was found. Continue or discard it before importing another recipe.');
+      throw new UserFacingError('Er staat nog een import open. Ga daarmee verder of verwijder die voordat je een ander recept importeert.');
     }
     throw error;
   }
@@ -343,7 +343,7 @@ export async function addManualShoppingItem(text: string): Promise<void> {
       group = {
         id: createId(),
         recipeId: null,
-        title: 'Extra items',
+        title: 'Extra boodschappen',
         subtitle: null,
         sourceKey: MANUAL_GROUP_KEY,
         manual: true,
@@ -459,7 +459,7 @@ export async function markBackupDone(): Promise<void> {
 }
 
 export async function inspectBackupFile(file: Blob): Promise<ValidatedBackup> {
-  if (file.size === 0) throw new BackupError('The selected file is empty.');
+  if (file.size === 0) throw new BackupError('Het gekozen bestand is leeg.');
   const bytes = new Uint8Array(await file.arrayBuffer());
   return readBackupZip(bytes);
 }

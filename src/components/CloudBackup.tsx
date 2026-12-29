@@ -25,13 +25,13 @@ const progress = (busy: string) => report({ busy });
 
 async function run(action: () => Promise<void>) {
   if (status.busy) return;
-  progress('Checking cloud storage…');
+  progress('Cloudopslag controleren…');
   try {
     await action();
     report({});
   } catch (error) {
     report({
-      error: toUserMessage(error, 'Could not complete the cloud backup. Check your connection and try again. Your local data is safe.'),
+      error: toUserMessage(error, 'De cloudback-up is niet gelukt. Controleer je verbinding en probeer het opnieuw. De gegevens op dit apparaat zijn veilig.'),
       conflict: error instanceof CloudConflictError,
     });
   }
@@ -63,7 +63,7 @@ export function CloudBackup() {
       void save().then(() => {
         if (status.error && !retry) {
           retry = true;
-          toast('Cloud backup paused. Check Settings → Cloud backup.', 'error');
+          toast('Cloudback-up is gepauzeerd. Kijk bij Instellingen → Cloudback-up.', 'error');
         }
       });
     };
@@ -87,9 +87,9 @@ export function CloudBackup() {
           }
           if (!status.busy) report({ queued: true });
           timer = window.setTimeout(flush, 1500);
-        }).catch(() => report({ error: 'Could not check the saved library. Please retry.' }));
+        }).catch(() => report({ error: 'Het receptenboek kon niet worden gecontroleerd. Probeer het opnieuw.' }));
       },
-      error: () => report({ error: 'Could not check for changes. Reopen the app to retry.' }),
+      error: () => report({ error: 'Wijzigingen konden niet worden gecontroleerd. Open de app opnieuw.' }),
     });
     const resume = () => { if (!document.hidden) flush(); };
     window.addEventListener('online', flush);
@@ -123,32 +123,32 @@ export function CloudSettings() {
     const localData = Object.values(before).some((rows) => rows.length);
     if (head && !current && await finishFirstUpload(key, head)) {
       setCode('');
-      toast('Cloud backup is on.');
+      toast('Cloudback-up staat aan.');
       return;
     }
     if (!head) {
-      if (current) throw new UserFacingError('No cloud copy found. Your local library is unchanged.');
-      if (!localData) throw new UserFacingError('This browser has no saved data. Open the app where your recipes are saved or add your first recipe, then connect.');
+      if (current) throw new UserFacingError('Geen cloudkopie gevonden. Je receptenboek op dit apparaat is niet gewijzigd.');
+      if (!localData) throw new UserFacingError('Deze browser heeft geen opgeslagen gegevens. Open de app waar je recepten staan of voeg je eerste recept toe, en maak dan verbinding.');
       if (!await confirm({
-        title: 'Start automatic backup?',
-        message: `Back up this library (${localCount} saved recipes) to your private Cloudflare storage? This device will remember your recovery code. Keep a separate copy of the code in a password manager.`,
-        confirmLabel: 'Start backup',
+        title: 'Automatische back-up starten?',
+        message: `Een back-up van dit receptenboek (opgeslagen recepten: ${localCount}) maken in je eigen Cloudflare-opslag? Dit apparaat onthoudt je herstelcode. Bewaar de code ook in een wachtwoordbeheerder.`,
+        confirmLabel: 'Back-up starten',
       })) return;
       await uploadLibrary(key, null, progress);
-      toast('Cloud backup is on.');
+      toast('Cloudback-up staat aan.');
     } else {
-      const date = new Date(head.updatedAt).toLocaleString();
+      const date = new Date(head.updatedAt).toLocaleString('nl-NL');
       if (!await confirm({
-        title: 'Restore from cloud?',
-        message: `Use the backup from ${date} (${formatBytes(head.bytes)}) and enable automatic backup? ` +
-          (localData ? `This replaces the saved library on this device, including ${localCount} recipes, plans, shopping lists and cooking progress. Download a ZIP first to keep local changes.` : 'Your saved library will be downloaded to this device.'),
-        confirmLabel: 'Restore from cloud',
+        title: 'Terugzetten uit de cloud?',
+        message: `De back-up van ${date} (${formatBytes(head.bytes)}) gebruiken en automatische back-up aanzetten? ` +
+          (localData ? `Dit vervangt alles op dit apparaat: recepten (${localCount}), weekplanning, boodschappen en kookvoortgang. Download eerst een ZIP als je lokale wijzigingen wilt bewaren.` : 'Je receptenboek wordt op dit apparaat gezet.'),
+        confirmLabel: 'Terugzetten uit cloud',
         danger: localData,
-        requireText: localData ? 'RESTORE' : undefined,
+        requireText: localData ? 'HERSTEL' : undefined,
       })) return;
-      progress('Restoring library…');
+      progress('Receptenboek terugzetten…');
       await restoreCloud(key, head, before, current ?? null, progress);
-      toast('Library restored. Automatic backup is on.');
+      toast('Receptenboek teruggezet. Automatische back-up staat aan.');
     }
     setCode('');
   });
@@ -156,76 +156,76 @@ export function CloudSettings() {
   const keepPhoneCopy = () => run(async () => {
     if (!current) return;
     const head = await (await cloudStorage(current.code)).head();
-    if (!head) throw new UserFacingError('No cloud backup was found. Your local library is safe.');
+    if (!head) throw new UserFacingError('Geen cloudback-up gevonden. Je receptenboek op dit apparaat is veilig.');
     if (!await confirm({
-      title: 'Save the existing cloud backup',
-      message: `Download a ZIP of the cloud copy from ${new Date(head.updatedAt).toLocaleString()} before making this device’s library the active backup.`,
-      confirmLabel: 'Download cloud ZIP',
+      title: 'Bewaar eerst de bestaande cloudback-up',
+      message: `Download een ZIP van de cloudkopie van ${new Date(head.updatedAt).toLocaleString('nl-NL')} voordat het receptenboek op dit apparaat de actieve back-up wordt.`,
+      confirmLabel: 'Cloud-ZIP downloaden',
     })) throw new CloudConflictError();
 
-    progress('Preparing cloud ZIP…');
+    progress('Cloud-ZIP voorbereiden…');
     const file = await exportCloudBackup(current.code, head, progress);
     downloadBlob(file.blob, file.fileName);
     if (!await confirm({
-      title: 'Back up this device’s library?',
-      message: 'Once the ZIP is saved in Downloads, continue to make the recipes, plans and lists on this device the active Cloudflare backup.',
-      confirmLabel: 'Back up this device',
+      title: 'Back-up maken van dit apparaat?',
+      message: 'Staat de ZIP bij je downloads? Ga dan verder. De recepten, planning en lijsten op dit apparaat worden dan de actieve Cloudflare-back-up.',
+      confirmLabel: 'Back-up van dit apparaat',
       danger: true,
     })) throw new CloudConflictError();
     await uploadLibrary(current.code, current, progress, head.version);
-    toast('Cloud backup is up to date.');
+    toast('De cloudback-up is bijgewerkt.');
   });
 
   return (
     <div className="space-y-3">
       <p className="text-[14px] text-ink-2">
-        Recipes, cover photos, the planner, shopping lists and cooking progress are encrypted on this device before upload to Cloudflare. Drafts and access codes stay here.
+        Recepten, foto’s, weekplanning, boodschappen en kookvoortgang worden op dit apparaat versleuteld voordat ze naar Cloudflare gaan. Concepten en toegangscodes blijven hier.
       </p>
       {current ? (
         <>
           <Notice tone={status.conflict ? 'warn' : 'success'} icon={<ShieldCheck className="size-5" />}>
-            <strong>{status.conflict ? 'Automatic backup paused' : 'Automatic backup on'}</strong>
-            <p>Last saved {new Date(current.updatedAt).toLocaleString()}</p>
-            <p>{current.count} {current.count === 1 ? 'recipe' : 'recipes'} · {formatBytes(current.bytes)}</p>
+            <strong>{status.conflict ? 'Automatische back-up gepauzeerd' : 'Automatische back-up staat aan'}</strong>
+            <p>Laatst opgeslagen: {new Date(current.updatedAt).toLocaleString('nl-NL')}</p>
+            <p>{current.count} {current.count === 1 ? 'recept' : 'recepten'} · {formatBytes(current.bytes)}</p>
           </Notice>
-          <p className="text-[14px] text-ink-2">Changes upload while the app is open and online. Use your recovery code on a new phone to restore the latest copy.</p>
+          <p className="text-[14px] text-ink-2">Wijzigingen worden verstuurd als de app open en online is. Met je herstelcode zet je de laatste kopie op een nieuwe telefoon.</p>
           <div className="flex flex-wrap gap-2">
             <Button icon={<RefreshCw className="size-4" />} variant="soft" disabled={!!busy} onClick={() => void save().then(() => {
-              if (!status.error && !status.busy) toast('Cloud backup is up to date.');
-            })}>Back up now</Button>
-            {status.conflict && <Button disabled={!!busy} onClick={() => void keepPhoneCopy()}>Keep this device’s copy</Button>}
-            <Button disabled={!!busy} onClick={() => void connect()}>Restore from cloud</Button>
+              if (!status.error && !status.busy) toast('De cloudback-up is bijgewerkt.');
+            })}>Nu back-up maken</Button>
+            {status.conflict && <Button disabled={!!busy} onClick={() => void keepPhoneCopy()}>Kopie op dit apparaat houden</Button>}
+            <Button disabled={!!busy} onClick={() => void connect()}>Terugzetten uit cloud</Button>
             <Button variant="ghost" disabled={!!busy} onClick={() => void run(async () => {
-              if (!await confirm({ title: 'Disconnect this device?', message: 'Automatic backup will stop. Both copies are kept. Keep your recovery code to reconnect.', confirmLabel: 'Disconnect' })) return;
+              if (!await confirm({ title: 'Dit apparaat ontkoppelen?', message: 'De automatische back-up stopt. Beide kopieën blijven bewaard. Bewaar je herstelcode om opnieuw te verbinden.', confirmLabel: 'Ontkoppelen' })) return;
               await disconnectCloud();
               setCode('');
-            })}>Disconnect</Button>
+            })}>Ontkoppelen</Button>
           </div>
         </>
       ) : (
         <>
-          <p className="text-[14px] text-ink-2">Use the private recovery file to start automatic backup or restore a saved library. Keep it safe. Anyone with this code can access your cloud copy.</p>
-          <input type="file" ref={file} className="sr-only" aria-label="Recovery file" tabIndex={-1} accept=".txt,text/plain" onChange={(event) => {
+          <p className="text-[14px] text-ink-2">Met je herstelbestand start je de automatische back-up of zet je een bewaard receptenboek terug. Bewaar het goed: iedereen met deze code kan bij je cloudkopie.</p>
+          <input type="file" ref={file} className="sr-only" aria-label="Herstelbestand" tabIndex={-1} accept=".txt,text/plain" onChange={(event) => {
             const selected = event.target.files?.[0];
             event.target.value = '';
             if (!selected) return;
             void run(async () => {
               setCode('');
-              if (selected.size > 256) throw new UserFacingError('Choose the small .txt recovery file.');
+              if (selected.size > 256) throw new UserFacingError('Kies het kleine .txt-herstelbestand.');
               setCode(checkCloudCode(await selected.text()));
             });
           }} />
-          <Button icon={<FileKey className="size-5" />} onClick={() => file.current?.click()} disabled={!!busy}>Choose recovery file</Button>
+          <Button icon={<FileKey className="size-5" />} onClick={() => file.current?.click()} disabled={!!busy}>Herstelbestand kiezen</Button>
           <label className="block">
-            <span className="label">Or paste your recovery code</span>
+            <span className="label">Of plak je herstelcode</span>
             <input className="field" type="password" autoComplete="off" autoCapitalize="none" spellCheck={false} value={code}
-              placeholder="43-character code" onChange={(event) => setCode(event.target.value)} />
+              placeholder="Code van 43 tekens" onChange={(event) => setCode(event.target.value)} />
           </label>
-          <Button variant="primary" disabled={!code.trim() || !!busy || current === undefined} onClick={() => void connect()}>Connect to Cloudflare</Button>
+          <Button variant="primary" disabled={!code.trim() || !!busy || current === undefined} onClick={() => void connect()}>Verbinden met Cloudflare</Button>
         </>
       )}
       {busy && <Notice>{busy}</Notice>}
-      {queued && <Notice>Changes waiting for backup. Keep the app open while online.</Notice>}
+      {queued && <Notice>Er wachten wijzigingen op een back-up. Houd de app open terwijl je online bent.</Notice>}
       {error && <Notice tone="warn">{error}</Notice>}
     </div>
   );

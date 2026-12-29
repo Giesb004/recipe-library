@@ -4,7 +4,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { CloudBackup } from './components/CloudBackup';
 import { db } from './db/db';
 import { cleanupOrphanImages } from './db/repo';
-import { FeedbackProvider, useFeedback } from './components/feedback';
+import { FeedbackProvider } from './components/feedback';
 import { Button, LoadingState, cx } from './components/ui';
 import { Link, useRoute } from './lib/router';
 import { toUserMessage } from './lib/errors';
@@ -23,11 +23,11 @@ const ImportPage = lazy(() => import('./pages/ImportPage'));
 const ASSET_LOGO = import.meta.env.BASE_URL + 'cookbook-logo-64.png';
 
 const NAV = [
-  { key: 'recipes', to: '/', label: 'Recipes', icon: BookOpen },
+  { key: 'recipes', to: '/', label: 'Recepten', icon: BookOpen },
   { key: 'planner', to: '/planner', label: 'Planner', icon: CalendarDays },
-  { key: 'import', to: '/import', label: 'Import', icon: Plus },
-  { key: 'shopping', to: '/shopping', label: 'Shopping', icon: ShoppingBasket },
-  { key: 'settings', to: '/settings', label: 'Settings', icon: SettingsIcon },
+  { key: 'import', to: '/import', label: 'Recept toevoegen', icon: Plus },
+  { key: 'shopping', to: '/shopping', label: 'Boodschappen', icon: ShoppingBasket },
+  { key: 'settings', to: '/settings', label: 'Instellingen', icon: SettingsIcon },
 ] as const;
 
 function activeSection(segments: string[]): string {
@@ -40,7 +40,7 @@ function Navigation({ active, hideOnPhone }: { active: string; hideOnPhone: bool
   return (
     <>
       <nav
-        aria-label="Main"
+        aria-label="Hoofdmenu"
         className={cx(
           'fixed inset-x-0 bottom-0 z-30 border-t border-line/80 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden',
           hideOnPhone && 'hidden',
@@ -56,7 +56,7 @@ function Navigation({ active, hideOnPhone }: { active: string; hideOnPhone: bool
                   to={to}
                   aria-current={isActive ? 'page' : undefined}
                   className={cx(
-                    'flex h-(--nav-height) flex-col items-center justify-center gap-1 text-[10px] font-bold transition-colors min-[350px]:text-[11px]',
+                    'flex h-(--nav-height) flex-col items-center justify-center gap-1 text-[10px] font-bold tracking-tight transition-colors',
                     isActive ? 'text-accent' : 'text-ink-3 hover:text-ink',
                   )}
                 >
@@ -76,9 +76,9 @@ function Navigation({ active, hideOnPhone }: { active: string; hideOnPhone: bool
       </nav>
 
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-(--sidebar-width) flex-col border-r border-line/75 bg-sidebar px-4 py-8 md:flex xl:px-5">
-        <Link to="/" className="mx-1.5 flex items-center gap-2.5 rounded-xl" aria-label="Recipe Library home">
+        <Link to="/" className="mx-1.5 flex items-center gap-2.5 rounded-xl" aria-label="Receptenboek, naar het begin">
           <img src={ASSET_LOGO} alt="" width={36} height={36} className="size-9 shrink-0" />
-          <span className="text-[16px] leading-tight font-extrabold tracking-tight xl:text-[17px]">Recipe Library</span>
+          <span className="text-[16px] leading-tight font-extrabold tracking-tight xl:text-[17px]">Receptenboek</span>
         </Link>
         <Link
           to="/import"
@@ -86,9 +86,9 @@ function Navigation({ active, hideOnPhone }: { active: string; hideOnPhone: bool
           className="mt-10 flex min-h-11 items-center gap-2.5 rounded-xl bg-accent px-3.5 text-[14px] font-bold text-accent-ink transition-colors hover:bg-accent-hover"
         >
           <Plus className="size-5" aria-hidden />
-          Add recipe
+          Recept toevoegen
         </Link>
-        <nav aria-label="Main" className="mt-7">
+        <nav aria-label="Hoofdmenu" className="mt-7">
           <ul className="space-y-1">
             {NAV.filter(({ key }) => key !== 'import').map(({ key, to, label, icon: Icon }) => {
               const isActive = active === key;
@@ -116,10 +116,8 @@ function Navigation({ active, hideOnPhone }: { active: string; hideOnPhone: bool
 }
 
 function UpdatePrompt() {
-  const { toast } = useFeedback();
   const {
     needRefresh: [needRefresh, setNeedRefresh],
-    offlineReady: [offlineReady, setOfflineReady],
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
@@ -128,24 +126,17 @@ function UpdatePrompt() {
     },
   });
 
-  useEffect(() => {
-    if (offlineReady) {
-      toast('The app is ready to work offline.', 'info');
-      setOfflineReady(false);
-    }
-  }, [offlineReady, setOfflineReady, toast]);
-
   if (!needRefresh) return null;
   return (
     <div className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-[max(env(safe-area-inset-top),0.75rem)] md:left-(--sidebar-width)">
       <div role="status" className="flex max-w-md animate-slide-up items-center gap-3 rounded-2xl bg-surface px-4 py-3 shadow-overlay">
         <RefreshCw className="size-5 shrink-0 text-accent" aria-hidden />
-        <p className="flex-1 text-[14px]">A new version is available. Your recipes are kept.</p>
+        <p className="flex-1 text-[14px]">Er is een nieuwe versie. Je recepten blijven bewaard.</p>
         <Button size="sm" variant="ghost" onClick={() => setNeedRefresh(false)}>
           Later
         </Button>
         <Button size="sm" variant="primary" onClick={() => void updateServiceWorker(true)}>
-          Update
+          Bijwerken
         </Button>
       </div>
     </div>
@@ -189,10 +180,10 @@ function Routes() {
 function NotFound() {
   return (
     <div className="py-24 text-center">
-      <h1 className="text-2xl font-semibold">Page not found</h1>
-      <p className="mt-2 text-ink-2">This page does not exist.</p>
+      <h1 className="text-2xl font-semibold">Pagina niet gevonden</h1>
+      <p className="mt-2 text-ink-2">Deze pagina bestaat niet.</p>
       <Link to="/" className="mt-6 inline-block font-medium text-accent underline-offset-2 hover:underline">
-        Go to your recipes
+        Naar je recepten
       </Link>
     </div>
   );
@@ -211,22 +202,22 @@ export default function App() {
         const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 2000));
         idle(() => void cleanupOrphanImages().catch(() => undefined));
       })
-      .catch((err: unknown) => setDbError(toUserMessage(err, 'Your recipe database could not be opened. Reload the page to try again.')));
+      .catch((err: unknown) => setDbError(toUserMessage(err, 'Je recepten konden niet worden geopend. Laad de pagina opnieuw.')));
   }, []);
 
   if (dbError) {
     return (
       <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 text-center">
         <DatabaseZap className="mb-4 size-10 text-danger" aria-hidden />
-        <h1 className="text-2xl font-semibold">Storage unavailable</h1>
+        <h1 className="text-2xl font-semibold">Opslag niet beschikbaar</h1>
         <p className="mt-3 text-ink-2">{dbError}</p>
         <Button className="mt-6" variant="primary" onClick={() => window.location.reload()}>
-          Reload
+          Opnieuw laden
         </Button>
       </div>
     );
   }
-  if (!ready) return <LoadingState label="Opening your library…" />;
+  if (!ready) return <LoadingState label="Je receptenboek wordt geopend…" />;
 
   return (
     <FeedbackProvider>
@@ -234,7 +225,7 @@ export default function App() {
         event.preventDefault();
         document.getElementById('main')?.focus();
       }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
-        Skip to content
+        Naar de inhoud
       </a>
       <CloudBackup />
       <UpdatePrompt />

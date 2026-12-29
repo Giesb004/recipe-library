@@ -42,19 +42,19 @@ export function StepsEditor({ steps, onChange }: { steps: Step[]; onChange: (ste
             </span>
             <div className="min-w-0 flex-1">
               <AutoTextarea
-                label={`Step ${i + 1}`}
+                label={`Stap ${i + 1}`}
                 value={step.text}
                 autoFocus={focusId === step.id}
                 onChange={(text) => onChange(steps.map((s) => (s.id === step.id ? { ...s, text } : s)))}
               />
               <div className="mt-1 flex justify-end gap-0.5">
-                <IconButton label={`Move step ${i + 1} up`} size="sm" disabled={i === 0} onClick={() => move(i, -1)}>
+                <IconButton label={`Stap ${i + 1} omhoog`} size="sm" disabled={i === 0} onClick={() => move(i, -1)}>
                   <ArrowUp className="size-4" />
                 </IconButton>
-                <IconButton label={`Move step ${i + 1} down`} size="sm" disabled={i === steps.length - 1} onClick={() => move(i, 1)}>
+                <IconButton label={`Stap ${i + 1} omlaag`} size="sm" disabled={i === steps.length - 1} onClick={() => move(i, 1)}>
                   <ArrowDown className="size-4" />
                 </IconButton>
-                <IconButton label={`Remove step ${i + 1}`} size="sm" onClick={() => onChange(steps.filter((s) => s.id !== step.id))}>
+                <IconButton label={`Stap ${i + 1} verwijderen`} size="sm" onClick={() => onChange(steps.filter((s) => s.id !== step.id))}>
                   <X className="size-4" />
                 </IconButton>
               </div>
@@ -73,7 +73,7 @@ export function StepsEditor({ steps, onChange }: { steps: Step[]; onChange: (ste
           onChange([...steps, step]);
         }}
       >
-        Add step
+        Stap toevoegen
       </Button>
     </div>
   );

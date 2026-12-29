@@ -35,7 +35,7 @@ export function useFeedback(): FeedbackApi {
 }
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [current, setToast] = useState<Toast | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmOptions | null>(null);
   const [typed, setTyped] = useState('');
   const resolver = useRef<((value: boolean) => void) | null>(null);
@@ -43,8 +43,9 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback<FeedbackApi['toast']>((message, tone = 'success', action) => {
     const id = nextId.current++;
-    setToasts((t) => [...t.slice(-2), { id, message, tone, action }]);
-    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === 'error' ? 7000 : 4000);
+    // One message at a time: a new one replaces the previous.
+    setToast({ id, message, tone, action });
+    window.setTimeout(() => setToast((t) => (t?.id === id ? null : t)), tone === 'error' ? 7000 : action ? 5000 : 2500);
   }, []);
 
   const confirm = useCallback<FeedbackApi['confirm']>((options) => {
@@ -74,10 +75,10 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         footer={
           <>
             <Button variant="ghost" onClick={() => close(false)}>
-              {confirmState?.cancelLabel ?? 'Cancel'}
+              {confirmState?.cancelLabel ?? 'Annuleren'}
             </Button>
             <Button variant={confirmState?.danger ? 'danger' : 'primary'} disabled={blocked} onClick={() => close(true)}>
-              {confirmState?.confirmLabel ?? 'Confirm'}
+              {confirmState?.confirmLabel ?? 'Bevestigen'}
             </Button>
           </>
         }
@@ -86,14 +87,14 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         {confirmState?.requireText && (
           <label className="mt-4 block">
             <span className="label">
-              Type <strong className="text-ink">{confirmState.requireText}</strong> to confirm
+              Typ <strong className="text-ink">{confirmState.requireText}</strong> om te bevestigen
             </span>
             <input className="field" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="characters" />
           </label>
         )}
       </Dialog>
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-height)+0.75rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4 md:bottom-6">
-        {toasts.map((t) => (
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[calc(max(env(safe-area-inset-top),0.75rem)+3.25rem)] z-50 flex justify-center px-4 md:top-auto md:bottom-6">
+        {current && [current].map((t) => (
           <div
             key={t.id}
             role={t.tone === 'error' ? 'alert' : 'status'}
@@ -102,7 +103,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
               t.tone === 'error' && 'border-danger/35',
             )}
           >
-            {t.tone === 'success' && <CheckCircle2 className="size-5 shrink-0 text-accent" aria-hidden />}
+            {t.tone === 'success' && <CheckCircle2 className="size-5 shrink-0 text-success" aria-hidden />}
             {t.tone === 'error' && <AlertCircle className="size-5 shrink-0 text-danger" aria-hidden />}
             {t.tone === 'info' && <Info className="size-5 shrink-0 text-ink-3" aria-hidden />}
             <span className="flex-1">{t.message}</span>
@@ -112,7 +113,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                 className="min-h-8 font-extrabold text-accent underline-offset-2 hover:underline"
                 onClick={() => {
                   t.action?.onClick();
-                  setToasts((all) => all.filter((x) => x.id !== t.id));
+                  setToast(null);
                 }}
               >
                 {t.action.label}

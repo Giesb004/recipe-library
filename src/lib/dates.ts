@@ -34,14 +34,14 @@ export function weekDays(weekStart: Date): Date[] {
 }
 
 export function formatDay(date: Date, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }): string {
-  return new Intl.DateTimeFormat(undefined, opts).format(date);
+  return new Intl.DateTimeFormat('nl-NL', opts).format(date);
 }
 
 export function formatWeekRange(weekStart: Date): string {
   const end = addDays(weekStart, 6);
   const sameMonth = weekStart.getMonth() === end.getMonth();
-  const startFmt = new Intl.DateTimeFormat(undefined, sameMonth ? { day: 'numeric' } : { day: 'numeric', month: 'short' });
-  const endFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const startFmt = new Intl.DateTimeFormat('nl-NL', sameMonth ? { day: 'numeric' } : { day: 'numeric', month: 'short' });
+  const endFmt = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
   return `${startFmt.format(weekStart)} – ${endFmt.format(end)}`;
 }
 

@@ -16,13 +16,13 @@ export interface CloudHead {
 
 export function checkCloudCode(input: string) {
   const code = input.trim();
-  if (!/^[\w-]{43}$/.test(code)) throw new UserFacingError('Choose the recovery file or paste the 43-character storage code. The AI import code is separate.');
+  if (!/^[\w-]{43}$/.test(code)) throw new UserFacingError('Kies het herstelbestand of plak de herstelcode van 43 tekens. De code voor AI is een andere.');
   return code;
 }
 
 export class CloudConflictError extends UserFacingError {
   constructor() {
-    super('The cloud backup differs from the last version this app confirmed. Both copies are kept. Choose Back up now to check again or keep this device’s copy.');
+    super('De cloudback-up is anders dan de laatste versie die deze app kent. Beide kopieën blijven bewaard. Kies Nu back-up maken om opnieuw te controleren, of houd de kopie op dit apparaat.');
   }
 }
 
@@ -39,10 +39,10 @@ export async function cloudStorage(input: string) {
       credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
       signal: AbortSignal.timeout(45000),
     });
-    if (response.status === 401) throw new UserFacingError('This storage code was not recognised. Check the recovery file.');
+    if (response.status === 401) throw new UserFacingError('Deze herstelcode wordt niet herkend. Controleer het herstelbestand.');
     if (response.status === 409) throw new CloudConflictError();
-    if (response.status === 413) throw new UserFacingError('This upload is too large. Your previous cloud copy is safe.');
-    if (!response.ok) throw new UserFacingError('Cloud storage is unavailable or has reached a limit. Keep a ZIP backup and try again later.');
+    if (response.status === 413) throw new UserFacingError('Deze upload is te groot. Je vorige cloudkopie is veilig.');
+    if (!response.ok) throw new UserFacingError('De cloudopslag is niet beschikbaar of zit aan een limiet. Bewaar een ZIP-back-up en probeer het later opnieuw.');
     return response;
   }
 
@@ -65,7 +65,7 @@ export async function cloudStorage(input: string) {
   async function read(names: string[]): Promise<Bytes> {
     const chunks: Bytes[] = [];
     for (const id of names) {
-      if (!/^[0-9a-f]{64}$/.test(id)) throw new UserFacingError('Invalid cloud file identifier.');
+      if (!/^[0-9a-f]{64}$/.test(id)) throw new UserFacingError('Ongeldig cloudbestand.');
       const bytes = new Uint8Array(await (await send('/chunk?id=' + id)).arrayBuffer());
       const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: encoder.encode(id) }, key, bytes.slice(12));
       chunks.push(new Uint8Array(plain));

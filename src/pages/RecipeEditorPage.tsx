@@ -81,7 +81,7 @@ function CoverImageField({ recipe, onChange }: {
     try {
       onChange(await saveImage(file));
     } catch (err) {
-      toast(toUserMessage(err, 'This image could not be processed. Try another image.'), 'error');
+      toast(toUserMessage(err, 'Deze afbeelding kon niet worden verwerkt. Probeer een andere.'), 'error');
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -91,18 +91,18 @@ function CoverImageField({ recipe, onChange }: {
 
   return (
     <div>
-      <input ref={fileRef} type="file" accept={ACCEPT_ATTRIBUTE} aria-label="Cover photo file" className="sr-only" tabIndex={-1} onChange={(e) => void handle(e.target.files?.[0])} />
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" aria-label="Cover photo camera" className="sr-only" tabIndex={-1} onChange={(e) => void handle(e.target.files?.[0])} />
+      <input ref={fileRef} type="file" accept={ACCEPT_ATTRIBUTE} aria-label="Bestand voor receptfoto" className="sr-only" tabIndex={-1} onChange={(e) => void handle(e.target.files?.[0])} />
+      <input ref={cameraRef} type="file" accept="image/*" capture="environment" aria-label="Receptfoto maken met camera" className="sr-only" tabIndex={-1} onChange={(e) => void handle(e.target.files?.[0])} />
       {url && (
         <div className="mb-3 overflow-hidden rounded-2xl bg-surface-2">
           <div className="relative">
-            <img src={url} alt="Cover" className="max-h-64 w-full object-cover" />
+            <img src={url} alt="Receptfoto" className="max-h-64 w-full object-cover" />
             <div className="absolute right-2 bottom-2 flex gap-2">
               <Button size="sm" className="bg-surface/90 backdrop-blur" loading={busy} icon={<ImagePlus className="size-4" />} onClick={() => fileRef.current?.click()}>
-                Replace
+                Vervangen
               </Button>
               <Button size="sm" className="bg-surface/90 backdrop-blur" icon={<Trash2 className="size-4" />} disabled={busy} onClick={() => onChange(null)}>
-                Remove
+                Verwijderen
               </Button>
             </div>
           </div>
@@ -111,15 +111,15 @@ function CoverImageField({ recipe, onChange }: {
       )}
       <div className="flex flex-wrap gap-2">
         <Button variant="soft" icon={<Search className="size-5" />} disabled={busy} onClick={() => setSearchOpen(true)}>
-          Find photo
+          Foto zoeken
         </Button>
         {!url && (
           <>
             <Button loading={busy} icon={<ImagePlus className="size-5" />} onClick={() => fileRef.current?.click()}>
-              Choose photo
+              Foto kiezen
             </Button>
             <Button icon={<Camera className="size-5" />} disabled={busy} onClick={() => cameraRef.current?.click()}>
-              Take photo
+              Foto maken
             </Button>
           </>
         )}
@@ -151,7 +151,7 @@ function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags: string
           {tags.map((t) => (
             <li key={t} className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-1 pr-1 pl-3 text-[14px]">
               #{t}
-              <button type="button" aria-label={`Remove tag ${t}`} className="rounded-full p-1 text-ink-3 hover:text-ink" onClick={() => onChange(tags.filter((x) => x !== t))}>
+              <button type="button" aria-label={`Label ${t} verwijderen`} className="rounded-full p-1 text-ink-3 hover:text-ink" onClick={() => onChange(tags.filter((x) => x !== t))}>
                 <X className="size-3.5" />
               </button>
             </li>
@@ -161,8 +161,8 @@ function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags: string
       <div className="flex gap-2">
         <input
           className="field h-11"
-          placeholder="Add tags, e.g. vegetarian, quick"
-          aria-label="New tag"
+          placeholder="Labels, bijv. vegetarisch, snel"
+          aria-label="Nieuw label"
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
@@ -174,7 +174,7 @@ function TagsField({ tags, onChange }: { tags: string[]; onChange: (tags: string
           onBlur={() => text.trim() && add()}
         />
         <Button onClick={add} disabled={!text.trim()}>
-          Add
+          Toevoegen
         </Button>
       </div>
     </div>
@@ -207,9 +207,9 @@ function CategoriesField({ selected, onChange }: { selected: string[]; onChange:
           setAdding('');
         }}
       >
-        <input className="field h-11" placeholder="New category, e.g. Pasta" aria-label="New category" value={adding} onChange={(e) => setAdding(e.target.value)} />
+        <input className="field h-11" placeholder="Nieuwe categorie, bijv. Pasta" aria-label="Nieuwe categorie" value={adding} onChange={(e) => setAdding(e.target.value)} />
         <Button type="submit" icon={<Plus className="size-4" />} disabled={!adding.trim()}>
-          Add
+          Toevoegen
         </Button>
       </form>
     </div>
@@ -288,7 +288,7 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
   useEffect(() => {
     setNavigationGuard(() => {
       if (!dirtyRef.current) return true;
-      const ok = window.confirm('Discard your unsaved changes?');
+      const ok = window.confirm('Je wijzigingen zijn niet opgeslagen. Toch weggaan?');
       if (ok) {
         dirtyRef.current = false;
         void deleteDraft(draftKey);
@@ -315,10 +315,10 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
     return (
       <EmptyState
         icon={<FileText className="size-7" />}
-        title={mode === 'import' ? 'Nothing to review' : 'Recipe not found'}
-        action={<Button onClick={() => navigate(mode === 'import' ? '/import' : '/', { force: true })}>{mode === 'import' ? 'Import a recipe' : 'Back to recipes'}</Button>}
+        title={mode === 'import' ? 'Niets om te controleren' : 'Recept niet gevonden'}
+        action={<Button onClick={() => navigate(mode === 'import' ? '/import' : '/', { force: true })}>{mode === 'import' ? 'Recept toevoegen' : 'Terug naar recepten'}</Button>}
       >
-        {mode === 'import' ? 'Start an import by pasting text or adding screenshots.' : 'It may have been deleted.'}
+        {mode === 'import' ? 'Plak een tekst of voeg foto’s toe om te beginnen.' : 'Misschien is het verwijderd.'}
       </EmptyState>
     );
   }
@@ -329,9 +329,9 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
   const cancel = async () => {
     if (dirty) {
       const ok = await confirm({
-        title: 'Discard changes?',
-        message: mode === 'import' ? 'The imported recipe will not be saved.' : 'Your unsaved changes will be lost.',
-        confirmLabel: 'Discard',
+        title: 'Wijzigingen weggooien?',
+        message: mode === 'import' ? 'Het geïmporteerde recept wordt niet opgeslagen.' : 'Je wijzigingen gaan verloren.',
+        confirmLabel: 'Weggooien',
         danger: true,
       });
       if (!ok) return;
@@ -345,7 +345,7 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
 
   const save = async () => {
     if (!r.title.trim()) {
-      toast('Give the recipe a title before saving.', 'error');
+      toast('Geef het recept eerst een titel.', 'error');
       document.getElementById('recipe-title')?.focus();
       return;
     }
@@ -355,24 +355,24 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
         const dups = await findDuplicatesFor(r);
         if (dups.length) {
           const ok = await confirm({
-            title: 'Similar recipe found',
+            title: 'Dit recept lijkt op een ander',
             message: (
               <div className="space-y-2">
-                <p>You already have {dups.length === 1 ? 'a recipe that looks' : 'recipes that look'} like this one:</p>
+                <p>{dups.length === 1 ? 'Je hebt al een recept dat hierop lijkt' : 'Je hebt al recepten die hierop lijken'}:</p>
                 <ul className="list-disc pl-5 text-ink">
                   {dups.slice(0, 3).map((d) => (
                     <li key={d.recipe.id}>
                       <Link to={`/recipe/${d.recipe.id}`} className="underline underline-offset-2">
-                        {d.recipe.title || 'Untitled'}
+                        {d.recipe.title || 'Naamloos recept'}
                       </Link>
-                      <span className="text-ink-3"> ({d.reason === 'title' ? 'same title' : 'same ingredients'})</span>
+                      <span className="text-ink-3"> ({d.reason === 'title' ? 'zelfde titel' : 'zelfde ingrediënten'})</span>
                     </li>
                   ))}
                 </ul>
-                <p>Nothing will be overwritten. Save this as a separate recipe?</p>
+                <p>Er wordt niets overschreven. Wil je dit als apart recept opslaan?</p>
               </div>
             ),
-            confirmLabel: 'Save as new recipe',
+            confirmLabel: 'Opslaan als nieuw recept',
           });
           if (!ok) return;
         }
@@ -380,7 +380,7 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
       const saved = await saveRecipe(r, draftKey);
       setDirty(false);
       dirtyRef.current = false;
-      toast(mode === 'edit' ? 'Changes saved' : 'Recipe saved');
+      toast(mode === 'edit' ? 'Wijzigingen opgeslagen' : 'Recept opgeslagen');
       // Ask the browser to protect the library from automatic eviction once.
       if (!(await getSetting('persistRequested', false))) {
         await setSetting('persistRequested', true);
@@ -388,27 +388,27 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
       }
       navigate(`/recipe/${saved.id}`, { replace: true, force: true });
     } catch (err) {
-      toast(toUserMessage(err, 'The recipe could not be saved. Your changes are kept as a draft; try again.'), 'error');
+      toast(toUserMessage(err, 'Het recept kon niet worden opgeslagen. Je wijzigingen zijn bewaard als concept; probeer het opnieuw.'), 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  const title = mode === 'edit' ? 'Edit recipe' : mode === 'import' ? 'Review import' : 'New recipe';
+  const title = mode === 'edit' ? 'Recept bewerken' : mode === 'import' ? 'Recept controleren' : 'Nieuw recept';
 
   return (
     <div className="mx-auto max-w-6xl pb-24 md:pb-20">
       <PageHeader
         title={title}
         leading={
-          <IconButton label="Cancel" onClick={() => void cancel()}>
+          <IconButton label="Annuleren" onClick={() => void cancel()}>
             <X className="size-5" />
           </IconButton>
         }
         actions={
           <span className="hidden md:block">
             <Button variant="primary" size="sm" loading={saving} onClick={() => void save()}>
-              Save
+              Opslaan
             </Button>
           </span>
         }
@@ -428,17 +428,17 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
                   setDirty(false);
                 }}
               >
-                Discard
+                Weggooien
               </Button>
             }
           >
-            Your unsaved changes were restored.
+            Je niet-opgeslagen wijzigingen zijn teruggezet.
           </Notice>
         )}
 
         {mode === 'import' && state.warnings.length > 0 && (
           <Notice tone="warn" icon={<AlertTriangle className="size-5" aria-hidden />}>
-            <p className="font-medium">Please check before saving:</p>
+            <p className="font-medium">Controleer dit voordat je opslaat:</p>
             <ul className="mt-1 list-disc pl-5">
               {state.warnings.map((w) => (
                 <li key={w}>{w}</li>
@@ -455,7 +455,7 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
               className="flex w-full items-center justify-between px-4 py-3 text-left text-[15px] font-medium"
               onClick={() => setShowSource((v) => !v)}
             >
-              Original text
+              Originele tekst
               <ChevronDown className={cx('size-5 text-ink-3 transition-transform', showSource && 'rotate-180')} aria-hidden />
             </button>
             {showSource && (
@@ -465,29 +465,29 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
         )}
 
         <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
-          <Section title="Basics">
+          <Section title="Algemeen">
             <div className="space-y-4">
               <label className="block">
-                <span className="label">Title</span>
+                <span className="label">Titel</span>
                 <input
                   id="recipe-title"
                   className="field h-12 text-[18px] font-extrabold tracking-tight"
                   value={r.title}
-                  placeholder="Recipe title"
+                  placeholder="Naam van het recept"
                   required
                   onChange={(e) => update({ title: e.target.value })}
                 />
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="label">Servings</span>
+                  <span className="label">Personen</span>
                   <input
                     type="number"
                     inputMode="numeric"
                     min={1}
                     max={99}
                     className="field h-11"
-                    placeholder="Unknown"
+                    placeholder="Onbekend"
                     value={r.servings ?? ''}
                     onChange={(e) => {
                       const n = Number(e.target.value);
@@ -496,52 +496,52 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
                   />
                 </label>
                 <label className="block">
-                  <span className="label">Language</span>
+                  <span className="label">Taal</span>
                   <select
                     className="field h-11"
                     value={r.language ?? ''}
                     onChange={(e) => update({ language: (e.target.value || null) as RecipeLanguage | null })}
                   >
-                    <option value="">Unknown</option>
-                    <option value="nl">Dutch</option>
-                    <option value="en">English</option>
-                    <option value="other">Other</option>
+                    <option value="">Onbekend</option>
+                    <option value="nl">Nederlands</option>
+                    <option value="en">Engels</option>
+                    <option value="other">Anders</option>
                   </select>
                 </label>
               </div>
               <div className="grid grid-cols-3 gap-3">
-                <MinutesField label="Prep" value={r.prepTime} onChange={(prepTime) => update({ prepTime })} />
-                <MinutesField label="Cook" value={r.cookTime} onChange={(cookTime) => update({ cookTime })} />
-                <MinutesField label="Total" value={r.totalTime} onChange={(totalTime) => update({ totalTime })} />
+                <MinutesField label="Voorbereiden" value={r.prepTime} onChange={(prepTime) => update({ prepTime })} />
+                <MinutesField label="Koken" value={r.cookTime} onChange={(cookTime) => update({ cookTime })} />
+                <MinutesField label="Totaal" value={r.totalTime} onChange={(totalTime) => update({ totalTime })} />
               </div>
             </div>
           </Section>
-          <Section title="Cover image">
+          <Section title="Foto">
             <CoverImageField recipe={r} onChange={(imageId, coverCredit) => update({ imageId, coverCredit })} />
           </Section>
         </div>
         <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
-          <Section title="Ingredients">
+          <Section title="Ingrediënten">
             <IngredientGroupsEditor groups={r.ingredientGroups} language={r.language} onChange={(ingredientGroups) => update({ ingredientGroups })} />
           </Section>
-          <Section title="Preparation">
+          <Section title="Bereiding">
             <StepsEditor steps={r.steps} onChange={(steps) => update({ steps })} />
           </Section>
         </div>
-        <Section title="Notes">
+        <Section title="Notities">
             <textarea
               className="field min-h-28 leading-relaxed"
-              placeholder="Personal notes, variations, serving tips…"
-              aria-label="Notes"
+              placeholder="Eigen notities, variaties, serveertips…"
+              aria-label="Notities"
               value={r.notes}
               onChange={(e) => update({ notes: e.target.value })}
             />
           </Section>
         <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-6">
-          <Section title="Categories">
+          <Section title="Categorieën">
             <CategoriesField selected={r.categories} onChange={(categories) => update({ categories })} />
           </Section>
-          <Section title="Tags">
+          <Section title="Labels">
             <TagsField tags={r.tags} onChange={(tags) => update({ tags })} />
           </Section>
         </div>
@@ -552,19 +552,19 @@ export function RecipeEditorPage({ mode, recipeId }: { mode: Mode; recipeId?: st
           <span className="flex-1 text-[13px] text-ink-3" aria-live="polite">
             {saving ? (
               <span className="inline-flex items-center gap-1.5">
-                <Loader2 className="size-3.5 animate-spin" aria-hidden /> Saving…
+                <Loader2 className="size-3.5 animate-spin" aria-hidden /> Opslaan…
               </span>
             ) : dirty ? (
-              'Draft saved on this device'
+              'Concept bewaard'
             ) : (
               ''
             )}
           </span>
           <Button variant="ghost" onClick={() => void cancel()}>
-            Cancel
+            Annuleren
           </Button>
             <Button variant="primary" loading={saving} onClick={() => void save()} className="min-w-27">
-            Save recipe
+            Recept opslaan
           </Button>
         </div>
       </div>

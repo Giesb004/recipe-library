@@ -83,7 +83,7 @@ export async function searchCovers(query: string, signal: AbortSignal): Promise<
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
     });
-    if (!response.ok) throw new UserFacingError('Photo search is unavailable. Try again in a moment.');
+    if (!response.ok) throw new UserFacingError('Zoeken naar foto’s werkt nu niet. Probeer het zo opnieuw.');
     return (await response.json()) as SearchResponse;
   };
   let data = await request();
@@ -91,7 +91,7 @@ export async function searchCovers(query: string, signal: AbortSignal): Promise<
     params.set('gsrwhat', 'text');
     data = await request();
   }
-  if (data.error) throw new UserFacingError('Wikimedia Commons is busy. Try again in a moment.');
+  if (data.error) throw new UserFacingError('Wikimedia Commons is druk. Probeer het zo opnieuw.');
   return matches(data);
 }
 
@@ -102,7 +102,7 @@ export async function downloadCover(match: CoverMatch, signal: AbortSignal): Pro
     redirect: 'error',
     referrerPolicy: 'no-referrer',
   });
-  if (!response.ok || !response.body) throw new UserFacingError('Could not download this photo. Try a different one.');
+  if (!response.ok || !response.body) throw new UserFacingError('Deze foto kon niet worden gedownload. Probeer een andere.');
   const reader = response.body.getReader();
   const parts: Uint8Array<ArrayBuffer>[] = [];
   let size = 0;
@@ -113,7 +113,7 @@ export async function downloadCover(match: CoverMatch, signal: AbortSignal): Pro
       size += part.value.byteLength;
       if (size > MAX_THUMBNAIL_BYTES) {
         await reader.cancel();
-        throw new UserFacingError('This photo is too large. Try a different one.');
+        throw new UserFacingError('Deze foto is te groot. Probeer een andere.');
       }
       parts.push(new Uint8Array(part.value));
     }

@@ -7,8 +7,8 @@ import { UserFacingError } from './errors';
 
 export type OcrLanguage = 'nld' | 'eng';
 export const OCR_LANGUAGES: { code: OcrLanguage; label: string }[] = [
-  { code: 'nld', label: 'Dutch' },
-  { code: 'eng', label: 'English' },
+  { code: 'nld', label: 'Nederlands' },
+  { code: 'eng', label: 'Engels' },
 ];
 export const OCR_CACHE = 'ocr-assets';
 
@@ -51,7 +51,7 @@ export async function isOcrAvailableOffline(langs: OcrLanguage[]): Promise<boole
 
 /** Downloads the OCR engine and language files into the offline cache. */
 export async function downloadOcrAssets(langs: OcrLanguage[], onProgress?: (done: number, total: number) => void): Promise<void> {
-  if (!('caches' in window)) throw new UserFacingError('This browser cannot store files for offline use.');
+  if (!('caches' in window)) throw new UserFacingError('Deze browser kan geen bestanden bewaren voor offline gebruik.');
   const cache = await caches.open(OCR_CACHE);
   const urls = await ocrAssetUrls(langs);
   let done = 0;
@@ -62,14 +62,14 @@ export async function downloadOcrAssets(langs: OcrLanguage[], onProgress?: (done
       try {
         response = await fetch(url, { cache: 'no-cache' });
       } catch {
-        throw new UserFacingError('The text recognition files could not be downloaded. Connect to the internet and try again.');
+        throw new UserFacingError('De tekstherkenning kon niet worden gedownload. Maak verbinding met internet en probeer het opnieuw.');
       }
-      if (!response.ok) throw new UserFacingError('The text recognition files could not be downloaded. Try again later.');
+      if (!response.ok) throw new UserFacingError('De tekstherkenning kon niet worden gedownload. Probeer het later opnieuw.');
       try {
         await cache.put(url, response);
       } catch (err) {
         if (err instanceof DOMException && err.name === 'QuotaExceededError') {
-          throw new UserFacingError('There is not enough storage space to keep text recognition available offline.');
+          throw new UserFacingError('Er is te weinig ruimte om de tekstherkenning offline te bewaren.');
         }
         throw err;
       }
@@ -99,10 +99,10 @@ export interface OcrResult {
 }
 
 function describeStatus(status: string): string {
-  if (status.includes('loading tesseract core')) return 'Loading text recognition engine…';
-  if (status.includes('loading language')) return 'Loading language data…';
-  if (status.includes('initializ')) return 'Preparing…';
-  if (status.includes('recognizing')) return 'Reading text…';
+  if (status.includes('loading tesseract core')) return 'Tekstherkenning laden…';
+  if (status.includes('loading language')) return 'Taalbestanden laden…';
+  if (status.includes('initializ')) return 'Voorbereiden…';
+  if (status.includes('recognizing')) return 'Tekst lezen…';
   return 'Working…';
 }
 
@@ -116,7 +116,7 @@ export async function recognizeImages(
   onProgress: (p: OcrProgress) => void,
   signal?: AbortSignal,
 ): Promise<OcrResult> {
-  if (!langs.length) throw new UserFacingError('Choose at least one recognition language.');
+  if (!langs.length) throw new UserFacingError('Kies minstens één taal.');
   const total = images.length;
   let index = 0;
   const { createWorker, OEM } = await import('tesseract.js');
@@ -152,8 +152,8 @@ export async function recognizeImages(
       const offline = typeof navigator !== 'undefined' && !navigator.onLine;
       throw new UserFacingError(
         offline
-          ? 'Text recognition is not available offline yet. Connect to the internet once, or download it in Settings → Offline text recognition.'
-          : 'The text recognition engine could not be started. Check your connection and try again.',
+          ? 'Tekstherkenning werkt nog niet offline. Maak één keer verbinding met internet of download het bij Instellingen → Offline tekstherkenning.'
+          : 'De tekstherkenning kon niet starten. Controleer je verbinding en probeer het opnieuw.',
       );
     }
 
@@ -161,7 +161,7 @@ export async function recognizeImages(
     const failed: number[] = [];
     for (index = 0; index < total; index++) {
       if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
-      onProgress({ index, total, overall: index / total, status: 'Reading text…' });
+      onProgress({ index, total, overall: index / total, status: 'Tekst lezen…' });
       try {
         const result = await worker.recognize(images[index]);
         texts.push(result.data.text ?? '');

@@ -19,7 +19,7 @@ export function shoppingLinesForRecipe(recipe: Recipe, servings: number | null):
 }
 
 export function formatShoppingListText(groups: ShoppingGroup[], items: ShoppingItem[], includeChecked = true): string {
-  const out: string[] = ['Shopping list'];
+  const out: string[] = ['Boodschappenlijst'];
   const sorted = [...groups].sort((a, b) => a.order - b.order);
   for (const group of sorted) {
     const groupItems = items
@@ -27,7 +27,7 @@ export function formatShoppingListText(groups: ShoppingGroup[], items: ShoppingI
       .sort((a, b) => a.order - b.order);
     if (!groupItems.length) continue;
     out.push('');
-    out.push(group.subtitle ? `${group.title} (${group.subtitle})` : group.title);
+    out.push(group.manual ? 'Extra boodschappen' : group.subtitle ? `${group.title} (${group.subtitle})` : group.title);
     for (const item of groupItems) out.push(`${item.checked ? '☑' : '☐'} ${item.text}`);
   }
   return out.join('\n');

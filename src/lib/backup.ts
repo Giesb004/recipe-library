@@ -119,7 +119,7 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 function arrayField(data: Obj, key: string): unknown[] {
   const v = data[key];
   if (v === undefined) return [];
-  if (!Array.isArray(v)) throw new BackupError(`The backup is damaged: "${key}" is not a list.`);
+  if (!Array.isArray(v)) throw new BackupError(`De back-up is beschadigd: "${key}" is geen lijst.`);
   return v;
 }
 
@@ -140,13 +140,13 @@ export async function readBackupZip(bytes: Uint8Array): Promise<ValidatedBackup>
   try {
     files = unzipSync(bytes);
   } catch {
-    throw new BackupError('This file is not a valid backup (it could not be opened as a ZIP archive).');
+    throw new BackupError('Dit bestand is geen geldige back-up (het is geen leesbaar ZIP-bestand).');
   }
 
   const manifestRaw = files['manifest.json'];
   const dataRaw = files['data.json'];
   if (!manifestRaw || !dataRaw) {
-    throw new BackupError('This ZIP file is not a Recipe Library backup (manifest.json or data.json is missing).');
+    throw new BackupError('Dit ZIP-bestand is geen back-up van Receptenboek (manifest.json of data.json ontbreekt).');
   }
 
   let manifest: unknown;
@@ -155,18 +155,18 @@ export async function readBackupZip(bytes: Uint8Array): Promise<ValidatedBackup>
     manifest = JSON.parse(strFromU8(manifestRaw));
     data = JSON.parse(strFromU8(dataRaw));
   } catch {
-    throw new BackupError('The backup is damaged: its data could not be read.');
+    throw new BackupError('De back-up is beschadigd: de gegevens konden niet worden gelezen.');
   }
   if (!isObj(manifest) || manifest.format !== BACKUP_FORMAT) {
-    throw new BackupError('This ZIP file is not a Recipe Library backup.');
+    throw new BackupError('Dit ZIP-bestand is geen back-up van Receptenboek.');
   }
   if (!isNum(manifest.formatVersion) || manifest.formatVersion < 1) {
-    throw new BackupError('The backup has an unknown format version.');
+    throw new BackupError('De back-up heeft een onbekende versie.');
   }
   if (manifest.formatVersion > BACKUP_FORMAT_VERSION) {
-    throw new BackupError('This backup was made with a newer version of the app. Update the app (reload it while online) and try again.');
+    throw new BackupError('Deze back-up is gemaakt met een nieuwere versie van de app. Werk de app bij (laad hem opnieuw terwijl je online bent) en probeer het nog eens.');
   }
-  if (!isObj(data)) throw new BackupError('The backup is damaged: its data has an unexpected structure.');
+  if (!isObj(data)) throw new BackupError('De back-up is beschadigd: de gegevens hebben een onbekende opbouw.');
 
   const warnings: string[] = [];
 
@@ -174,13 +174,13 @@ export async function readBackupZip(bytes: Uint8Array): Promise<ValidatedBackup>
   const images: BackupImage[] = [];
   for (const raw of arrayField(data, 'images')) {
     if (!isObj(raw) || !isStr(raw.id) || !isStr(raw.file) || !isStr(raw.mimeType)) {
-      throw new BackupError('The backup is damaged: an image entry is invalid.');
+      throw new BackupError('De back-up is beschadigd: een foto is ongeldig.');
     }
     const file = files[raw.file];
-    if (!file) throw new BackupError(`The backup is incomplete: image file ${raw.file} is missing.`);
-    if (!(raw.mimeType in EXT)) throw new BackupError('The backup contains an unsupported image type.');
+    if (!file) throw new BackupError(`De back-up is niet compleet: foto ${raw.file} ontbreekt.`);
+    if (!(raw.mimeType in EXT)) throw new BackupError('De back-up bevat een soort afbeelding die niet wordt ondersteund.');
     if ((await sha256Hex(file)) !== raw.id) {
-      throw new BackupError(`The backup is damaged: image ${raw.file} does not match its checksum.`);
+      throw new BackupError(`De back-up is beschadigd: de controlesom van foto ${raw.file} klopt niet.`);
     }
     images.push({
       meta: {
@@ -210,16 +210,16 @@ export async function readBackupZip(bytes: Uint8Array): Promise<ValidatedBackup>
 
 /** Shared by ZIP and encrypted cloud restores, before any local data is replaced. */
 export function validateLibraryRecords(data: unknown, imageIds: Set<string>, warnings: string[]) {
-  if (!isObj(data)) throw new BackupError('Missing library records.');
+  if (!isObj(data)) throw new BackupError('De gegevens van het receptenboek ontbreken.');
   // Recipes
   const recipes: Recipe[] = [];
   const recipeIds = new Set<string>();
   for (const raw of arrayField(data, 'recipes')) {
     const recipe = normalizeRecipe(raw);
-    if (!recipe) throw new BackupError('The backup is damaged: a recipe entry is invalid.');
-    if (recipeIds.has(recipe.id)) throw new BackupError('The backup is damaged: it contains the same recipe twice.');
+    if (!recipe) throw new BackupError('De back-up is beschadigd: een recept is ongeldig.');
+    if (recipeIds.has(recipe.id)) throw new BackupError('De back-up is beschadigd: hetzelfde recept staat er twee keer in.');
     if (recipe.imageId && !imageIds.has(recipe.imageId)) {
-      warnings.push(`The cover image of "${recipe.title || 'Untitled'}" is missing from the backup and will be left empty.`);
+      warnings.push(`De foto van "${recipe.title || 'Naamloos recept'}" ontbreekt in de back-up en blijft leeg.`);
       recipe.imageId = null;
       delete recipe.coverCredit;
     }
@@ -228,17 +228,17 @@ export function validateLibraryRecords(data: unknown, imageIds: Set<string>, war
   }
 
   const categories: Category[] = arrayField(data, 'categories').map((raw) => {
-    if (!isObj(raw) || !isStr(raw.name)) throw new BackupError('The backup is damaged: a category entry is invalid.');
+    if (!isObj(raw) || !isStr(raw.name)) throw new BackupError('De back-up is beschadigd: een categorie is ongeldig.');
     return { name: raw.name, createdAt: isNum(raw.createdAt) ? raw.createdAt : Date.now() };
   });
 
   const mealPlan: MealPlanEntry[] = [];
   for (const raw of arrayField(data, 'mealPlan')) {
     if (!isObj(raw) || !isStr(raw.id) || !isStr(raw.recipeId) || !isDateKey(raw.date as string) || !isNum(raw.servings)) {
-      throw new BackupError('The backup is damaged: a week planner entry is invalid.');
+      throw new BackupError('De back-up is beschadigd: iets in de weekplanner is ongeldig.');
     }
     if (!recipeIds.has(raw.recipeId)) {
-      warnings.push('A planned dinner refers to a recipe that is not in the backup and was skipped.');
+      warnings.push('Een gepland gerecht is overgeslagen, omdat het recept niet in de back-up zit.');
       continue;
     }
     mealPlan.push({
@@ -253,7 +253,7 @@ export function validateLibraryRecords(data: unknown, imageIds: Set<string>, war
 
   const shoppingGroups: ShoppingGroup[] = arrayField(data, 'shoppingGroups').map((raw) => {
     if (!isObj(raw) || !isStr(raw.id) || typeof raw.title !== 'string') {
-      throw new BackupError('The backup is damaged: a shopping list group is invalid.');
+      throw new BackupError('De back-up is beschadigd: een groep boodschappen is ongeldig.');
     }
     return {
       id: raw.id,
@@ -269,9 +269,9 @@ export function validateLibraryRecords(data: unknown, imageIds: Set<string>, war
   const groupIds = new Set(shoppingGroups.map((g) => g.id));
   const shoppingItems: ShoppingItem[] = arrayField(data, 'shoppingItems').map((raw) => {
     if (!isObj(raw) || !isStr(raw.id) || !isStr(raw.groupId) || typeof raw.text !== 'string') {
-      throw new BackupError('The backup is damaged: a shopping list item is invalid.');
+      throw new BackupError('De back-up is beschadigd: een boodschap is ongeldig.');
     }
-    if (!groupIds.has(raw.groupId)) throw new BackupError('The backup is damaged: a shopping list item has no group.');
+    if (!groupIds.has(raw.groupId)) throw new BackupError('De back-up is beschadigd: een boodschap hoort bij geen enkele groep.');
     return {
       id: raw.id,
       groupId: raw.groupId,
@@ -372,7 +372,7 @@ export function planRecipeMerge(existing: Recipe[], incoming: Recipe[], policy: 
       plan.updated++;
       continue;
     }
-    const copy: Recipe = { ...recipe, id: createId(), title: `${recipe.title || 'Untitled'} (from backup)` };
+    const copy: Recipe = { ...recipe, id: createId(), title: `${recipe.title || 'Naamloos recept'} (uit back-up)` };
     plan.recipesToPut.push(copy);
     plan.idMap.set(recipe.id, copy.id);
     plan.copied++;

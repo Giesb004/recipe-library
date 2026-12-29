@@ -85,7 +85,7 @@ export function parseIngredient(line: string, options: ParseIngredientOptions = 
           quantity = q.alternative.quantity;
           quantityMax = q.alternative.quantityMax;
         } else {
-          warnings.push('Check the quantity: the separator could be a decimal or a thousands separator.');
+          warnings.push('Controleer de hoeveelheid: het scheidingsteken kan een decimaal of een duizendtal aangeven.');
         }
       }
       // English "2 cups of flour"
@@ -96,14 +96,14 @@ export function parseIngredient(line: string, options: ParseIngredientOptions = 
 
   // Quantity written after the name: "zout 2 snufjes" or digits in an unexpected place.
   if (quantity === null && /\d/.test(text.replace(/\([^)]*\)/g, ''))) {
-    warnings.push('A number was found but no quantity could be read at the start of the line.');
+    warnings.push('Er staat een getal in, maar aan het begin van de regel is geen hoeveelheid gevonden.');
   }
 
   const { name, note } = splitNote(text);
   let finalName = name;
   if (!finalName && unitMatched && unit) {
     // "2 eieren" never reaches here, but "3 teentjes" without a name does.
-    warnings.push('No ingredient name found.');
+    warnings.push('Geen naam van een ingrediënt gevonden.');
   }
   if (!finalName && !unit) finalName = text.trim();
 

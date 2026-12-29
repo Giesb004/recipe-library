@@ -104,7 +104,7 @@ try {
 
   await scenario('App loads from a sub path and registers a service worker', async () => {
     await go('/');
-    await page.getByRole('heading', { name: 'Recipes' }).waitFor();
+    await page.getByRole('heading', { name: 'Recepten', exact: true }).waitFor();
     // First load installs the service worker; it controls the page after a reload.
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.reload();
@@ -167,37 +167,37 @@ try {
     };
     try {
       await chat.goto(APP + '#/import?text=' + encodeURIComponent(text));
-      await chat.getByRole('heading', { name: 'Review import' }).waitFor();
+      await chat.getByRole('heading', { name: 'Recept controleren' }).waitFor();
       assert(await chat.locator('#recipe-title').inputValue() === 'Bananenpannenkoeken', 'title from fragment');
       assert(!chat.url().includes('text='), 'removed recipe fragment');
-      await chat.getByRole('button', { name: 'Save recipe' }).click();
+      await chat.getByRole('button', { name: 'Recept opslaan' }).click();
       await chat.getByRole('heading', { name: 'Bananenpannenkoeken' }).waitFor();
       await chat.evaluate(() => navigator.serviceWorker.ready);
       await chat.reload();
       await chat.waitForFunction(() => navigator.serviceWorker.controller !== null);
       await mobile.setOffline(true);
       await share('https://chatgpt.com/share/example');
-      await chat.getByText(/This is a conversation link/).waitFor();
+      await chat.getByText(/Dit is een link naar een gesprek/).waitFor();
       await share(text.replace('Bananenpannenkoeken', 'Banaan en ei'));
-      await chat.getByRole('heading', { name: 'Review import' }).waitFor();
+      await chat.getByRole('heading', { name: 'Recept controleren' }).waitFor();
       assert(await chat.locator('#recipe-title').inputValue() === 'Banaan en ei', 'offline POST review');
-      await chat.getByRole('button', { name: 'Cancel' }).first().click();
-      await chat.getByRole('button', { name: 'Discard' }).click();
+      await chat.getByRole('button', { name: 'Annuleren' }).first().click();
+      await chat.getByRole('button', { name: 'Weggooien' }).click();
       await mobile.setOffline(false);
       await chat.goto(APP + '#/settings?section=storage');
-      await chat.getByText(/1,000 similar recipes/).waitFor();
+      await chat.getByText(/1\.000 vergelijkbare recepten/).waitFor();
       await chat.screenshot({path: join(OUT, 'storage-estimate.png')});
       await mobile.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
       await chat.goto(APP + '#/import');
-      await chat.getByRole('button', { name: 'Paste from ChatGPT' }).waitFor();
+      await chat.getByRole('button', { name: 'Plakken uit ChatGPT' }).waitFor();
       await chat.screenshot({path: join(OUT, 'paste-chat.png')});
-      await chat.getByText('Get a save link in ChatGPT').click();
-      await chat.getByRole('button', { name: 'Copy prompt' }).click();
-      await chat.getByText(/Prompt copied/).waitFor();
+      await chat.getByText('Opslaglink maken in ChatGPT').click();
+      await chat.getByRole('button', { name: 'Opdracht kopiëren' }).click();
+      await chat.getByText(/Opdracht gekopieerd/).waitFor();
       assert((await chat.evaluate(() => navigator.clipboard.readText())).includes(APP + '#/import?text='), 'prompt uses installed app URL');
       await chat.evaluate((value) => navigator.clipboard.writeText(value), text);
-      await chat.getByRole('button', { name: 'Paste from ChatGPT' }).click();
-      await chat.getByRole('heading', { name: 'Review import' }).waitFor();
+      await chat.getByRole('button', { name: 'Plakken uit ChatGPT' }).click();
+      await chat.getByRole('heading', { name: 'Recept controleren' }).waitFor();
       assert(await chat.locator('#recipe-title').inputValue() === 'Bananenpannenkoeken', 'clipboard review');
     } catch (error) {
       await chat.screenshot({path: join(OUT, 'chat-error.png')});
@@ -256,19 +256,19 @@ try {
     try {
       const recipe = 'Tomatensoep\n2 personen\nIngrediënten\n2 tomaten\nBereiding\n1. Kook de tomaten.';
       await cover.goto(APP + '#/import?text=' + encodeURIComponent(recipe));
-      await cover.getByRole('heading', { name: 'Review import' }).waitFor();
+      await cover.getByRole('heading', { name: 'Recept controleren' }).waitFor();
       assert(requests.length === 0, 'photo search waits for user action');
-      await cover.getByRole('button', { name: 'Find photo', exact: true }).click();
-      await cover.getByText('No photos found.', { exact: false }).waitFor();
+      await cover.getByRole('button', { name: 'Foto zoeken', exact: true }).click();
+      await cover.getByText('Geen foto’s gevonden.', { exact: false }).waitFor();
       assert(requests[0] === 'Tomatensoep filetype:bitmap', 'only recipe title in search');
-      await cover.getByLabel('Search Wikimedia Commons').fill('tomato soup');
-      await cover.getByRole('button', { name: 'Search', exact: true }).click();
-      const result = cover.getByRole('button', { name: 'Use photo: Tomato soup' });
+      await cover.getByLabel('Zoeken op Wikimedia Commons').fill('tomato soup');
+      await cover.getByRole('button', { name: 'Zoeken', exact: true }).click();
+      const result = cover.getByRole('button', { name: 'Gebruik foto:  Tomato soup' });
       await result.waitFor();
-      assert(await cover.getByRole('button', { name: 'Use photo: Excluded' }).count() === 0, 'restricted photo excluded');
+      assert(await cover.getByRole('button', { name: 'Gebruik foto:  Excluded' }).count() === 0, 'restricted photo excluded');
       await result.click();
-      await cover.getByText(/Resized for cover/).waitFor();
-      await cover.getByRole('button', { name: 'Save recipe', exact: true }).click();
+      await cover.getByText(/Verkleind/).waitFor();
+      await cover.getByRole('button', { name: 'Recept opslaan', exact: true }).click();
       await cover.getByRole('heading', { name: 'Tomatensoep' }).waitFor();
       await cover.evaluate(() => navigator.serviceWorker.ready);
       await cover.reload();
@@ -279,25 +279,25 @@ try {
       const credit = cover.getByRole('link', { name: 'Tomato soup', exact: true });
       assert(await credit.getAttribute('href') === source, 'links to the original photo');
       await cover.waitForFunction(() => Array.from(document.images).some((img) => img.src.startsWith('blob:') && img.naturalWidth > 0));
-      await cover.getByRole('button', { name: 'Edit recipe' }).click();
-      await cover.getByRole('button', { name: 'Remove', exact: true }).click();
-      await cover.getByRole('button', { name: 'Save recipe', exact: true }).click();
+      await cover.getByRole('button', { name: 'Recept bewerken' }).click();
+      await cover.getByRole('button', { name: 'Verwijderen', exact: true }).click();
+      await cover.getByRole('button', { name: 'Recept opslaan', exact: true }).click();
       await cover.getByRole('heading', { name: 'Tomatensoep' }).waitFor();
       assert(await cover.getByText(/Example Photographer/).count() === 0, 'credit removed with the photo');
 
       await cover.goto(APP + '#/');
-      const list = cover.getByRole('list', { name: 'Recipes' });
-      await cover.getByRole('button', { name: 'Add to favourites: Tomatensoep' }).click();
-      await cover.getByRole('button', { name: 'Favourites', exact: true }).click();
+      const list = cover.getByRole('list', { name: 'Recepten' });
+      await cover.getByRole('button', { name: 'Aan favorieten toevoegen:  Tomatensoep' }).click();
+      await cover.getByRole('button', { name: 'Favorieten', exact: true }).click();
       await list.getByRole('heading', { name: 'Tomatensoep' }).waitFor();
-      await cover.getByRole('button', { name: 'List view' }).click();
+      await cover.getByRole('button', { name: 'Lijstweergave' }).click();
       await cover.getByRole('button', { name: 'Filters', exact: true }).click();
-      await cover.getByRole('combobox', { name: 'Sort by' }).selectOption('alpha');
-      await cover.getByRole('button', { name: 'Show recipes' }).click();
+      await cover.getByRole('combobox', { name: 'Sorteren op' }).selectOption('alpha');
+      await cover.getByRole('button', { name: 'Recepten tonen' }).click();
       await cover.reload();
-      assert(await cover.getByRole('button', { name: 'List view' }).getAttribute('aria-pressed') === 'true', 'list view persisted');
+      assert(await cover.getByRole('button', { name: 'Lijstweergave' }).getAttribute('aria-pressed') === 'true', 'list view persisted');
       await cover.getByRole('button', { name: /Filters/ }).click();
-      assert(await cover.getByRole('combobox', { name: 'Sort by' }).inputValue() === 'alpha', 'sort persisted');
+      assert(await cover.getByRole('combobox', { name: 'Sorteren op' }).inputValue() === 'alpha', 'sort persisted');
     } finally {
       await mobile.close();
     }
@@ -305,18 +305,18 @@ try {
 
   await scenario('1. Import a recipe from pasted text', async () => {
     await go('/import');
-    await page.getByLabel('Recipe text').fill(PASTED);
-    await page.getByRole('button', { name: 'Read recipe' }).click();
-    await page.getByRole('heading', { name: 'Review import' }).waitFor();
+    await page.getByLabel('Recepttekst').fill(PASTED);
+    await page.getByRole('button', { name: 'Recept lezen' }).click();
+    await page.getByRole('heading', { name: 'Recept controleren' }).waitFor();
     assert((await page.locator('#recipe-title').inputValue()) === 'Ovenschotel met kip en spinazie', 'title parsed');
-    assert((await page.getByLabel('Ingredient', { exact: true }).count()) === 9, 'nine ingredients');
-    assert((await page.getByLabel(/^Step \d+$/).count()) === 4, 'four steps');
+    assert((await page.getByLabel('Ingrediënt', { exact: true }).count()) === 9, 'nine ingredients');
+    assert((await page.getByLabel(/^Stap \d+$/).count()) === 4, 'four steps');
     await shot('02-import-review');
   });
 
   await scenario('3. Correct extracted information and save', async () => {
     await page.locator('#recipe-title').fill('Ovenschotel kip-spinazie');
-    await page.getByRole('button', { name: 'Save recipe' }).click();
+    await page.getByRole('button', { name: 'Recept opslaan' }).click();
     await page.getByRole('heading', { name: 'Ovenschotel kip-spinazie' }).waitFor();
     await shot('03-detail');
   });
@@ -324,8 +324,8 @@ try {
   await scenario('4. Change from four to eight servings: quantities double', async () => {
     const before = await ingredientLines();
     assert(before.some((l) => l.startsWith('400 g kipfilet')), `initial ${before}`);
-    for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'More servings' }).click();
-    await page.locator('output').getByText('8 servings').waitFor();
+    for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Meer personen' }).click();
+    await page.locator('output').getByText('8 personen').waitFor();
     const after = await ingredientLines();
     const expect = ['800 g kipfilet', '4 el olijfolie', '2 ui', '4–6 teentjes knoflook', '600 g verse spinazie', '1 tl nootmuskaat', 'zout en peper naar smaak', '500 ml kookroom', '200 g geraspte kaas'];
     for (const e of expect) assert(after.some((l) => l.startsWith(e)), `expected "${e}" in ${JSON.stringify(after)}`);
@@ -334,11 +334,11 @@ try {
   await scenario('5. Return to four servings: original quantities restored', async () => {
     const original = ['400 g kipfilet', '2 el olijfolie', '1 ui', '2–3 teentjes knoflook', '300 g verse spinazie', '½ tl nootmuskaat', '250 ml kookroom', '100 g geraspte kaas'];
     // Wander through several values first, then reset.
-    await page.getByRole('button', { name: 'Fewer servings' }).click();
-    await page.getByRole('button', { name: 'Fewer servings' }).click();
-    await page.getByRole('button', { name: 'Fewer servings' }).click();
-    await page.getByRole('button', { name: /Reset to 4/ }).click();
-    await page.locator('output').getByText('4 servings').waitFor();
+    await page.getByRole('button', { name: 'Minder personen' }).click();
+    await page.getByRole('button', { name: 'Minder personen' }).click();
+    await page.getByRole('button', { name: 'Minder personen' }).click();
+    await page.getByRole('button', { name: /Terug naar 4/ }).click();
+    await page.locator('output').getByText('4 personen').waitFor();
     const lines = await ingredientLines();
     for (const e of original) assert(lines.some((l) => l.startsWith(e)), `expected "${e}" in ${JSON.stringify(lines)}`);
     // Stored recipe untouched
@@ -356,21 +356,21 @@ try {
   });
 
   await scenario('6. Edit and save a recipe', async () => {
-    await page.getByRole('button', { name: 'Edit recipe' }).click();
-    await page.getByRole('heading', { name: 'Edit recipe' }).waitFor();
-    await page.getByLabel('Notes').fill('Lekker met rijst.');
-    await page.getByLabel('New category').fill('Ovenschotels');
-    await page.getByLabel('New category').press('Enter');
-    await page.getByLabel('New tag').fill('doordeweeks');
-    await page.getByLabel('New tag').press('Enter');
+    await page.getByRole('button', { name: 'Recept bewerken' }).click();
+    await page.getByRole('heading', { name: 'Recept bewerken' }).waitFor();
+    await page.getByLabel('Notities').fill('Lekker met rijst.');
+    await page.getByLabel('Nieuwe categorie').fill('Ovenschotels');
+    await page.getByLabel('Nieuwe categorie').press('Enter');
+    await page.getByLabel('Nieuw label').fill('doordeweeks');
+    await page.getByLabel('Nieuw label').press('Enter');
     // Edit an ingredient line and reorder steps
-    const first = page.getByLabel('Ingredient', { exact: true }).first();
+    const first = page.getByLabel('Ingrediënt', { exact: true }).first();
     await first.fill('450 g kipfilet, in blokjes');
     await first.press('Enter');
-    await page.getByRole('button', { name: 'Move step 2 down' }).click();
+    await page.getByRole('button', { name: 'Stap 2 omlaag' }).click();
     await shot('04-editor');
-    await page.getByRole('button', { name: 'Save recipe' }).click();
-    await page.getByRole('button', { name: 'Start cooking' }).waitFor();
+    await page.getByRole('button', { name: 'Recept opslaan' }).click();
+    await page.getByRole('button', { name: 'Start met koken' }).waitFor();
     await page.getByText('Lekker met rijst.').waitFor();
     const lines = await ingredientLines();
     assert(lines.some((l) => l.startsWith('450 g kipfilet')), `edited ingredient: ${JSON.stringify(lines)}`);
@@ -379,15 +379,15 @@ try {
   });
 
   await scenario('Unsaved edits are kept as a draft and restored', async () => {
-    await page.getByRole('button', { name: 'Edit recipe' }).click();
-    await page.getByLabel('Notes').fill('Concept-notitie');
+    await page.getByRole('button', { name: 'Recept bewerken' }).click();
+    await page.getByLabel('Notities').fill('Concept-notitie');
     await page.waitForTimeout(800); // autosave debounce
     await page.reload();
-    await page.getByText('Your unsaved changes were restored.').waitFor();
-    assert((await page.getByLabel('Notes').inputValue()) === 'Concept-notitie', 'draft restored');
-    await page.getByRole('button', { name: 'Discard' }).click();
-    assert((await page.getByLabel('Notes').inputValue()) === 'Lekker met rijst.', 'draft discarded');
-    await page.getByRole('button', { name: 'Cancel' }).last().click();
+    await page.getByText('Je niet-opgeslagen wijzigingen zijn teruggezet.').waitFor();
+    assert((await page.getByLabel('Notities').inputValue()) === 'Concept-notitie', 'draft restored');
+    await page.getByRole('button', { name: 'Weggooien' }).click();
+    assert((await page.getByLabel('Notities').inputValue()) === 'Lekker met rijst.', 'draft discarded');
+    await page.getByRole('button', { name: 'Annuleren' }).last().click();
   });
 
   await scenario('2. Import a recipe from multiple screenshots (OCR)', async () => {
@@ -412,27 +412,27 @@ try {
     await phone.close();
 
     await go('/import');
-    await page.getByRole('radio', { name: 'Screenshots' }).click();
+    await page.getByRole('radio', { name: 'Foto’s' }).click();
     // Add in the wrong order, then fix the order.
     await page.locator('input[type=file][multiple]').setInputFiles([b, a]);
-    await page.getByText('Screenshot 2').waitFor();
-    await page.getByRole('button', { name: 'Move screenshot 2 up' }).click();
-    await page.getByRole('checkbox', { name: 'Use as cover image' }).first().check();
+    await page.getByText('Afbeelding 2').waitFor();
+    await page.getByRole('button', { name: 'Afbeelding 2 omhoog' }).click();
+    await page.getByRole('checkbox', { name: 'Gebruiken als receptfoto' }).first().check();
     await shot('05-screenshots');
-    await page.getByRole('button', { name: 'Read text' }).click();
-    await page.getByLabel(/Recognised text/).waitFor({ timeout: 120000 });
-    const text = await page.getByLabel(/Recognised text/).inputValue();
+    await page.getByRole('button', { name: 'Tekst lezen' }).click();
+    await page.getByLabel(/Herkende tekst/).waitFor({ timeout: 120000 });
+    const text = await page.getByLabel(/Herkende tekst/).inputValue();
     assert(/Banana Bread/i.test(text), 'OCR found the title');
     assert((text.match(/Mash the bananas/gi) ?? []).length === 1, `overlap removed once: ${text}`);
     await shot('06-ocr-text');
-    await page.getByRole('button', { name: 'Read recipe' }).click();
-    await page.getByRole('heading', { name: 'Review import' }).waitFor();
+    await page.getByRole('button', { name: 'Recept lezen' }).click();
+    await page.getByRole('heading', { name: 'Recept controleren' }).waitFor();
     const title = await page.locator('#recipe-title').inputValue();
     assert(/Banana Bread/i.test(title), `title ${title}`);
-    assert((await page.getByLabel('Ingredient', { exact: true }).count()) >= 6, 'ingredients recognised');
-    assert(await page.getByAltText('Cover').isVisible(), 'cover image set from screenshot');
-    await page.getByRole('button', { name: 'Save recipe' }).click();
-    await page.getByRole('button', { name: 'Start cooking' }).waitFor();
+    assert((await page.getByLabel('Ingrediënt', { exact: true }).count()) >= 6, 'ingredients recognised');
+    assert(await page.getByAltText('Receptfoto').isVisible(), 'cover image set from screenshot');
+    await page.getByRole('button', { name: 'Recept opslaan' }).click();
+    await page.getByRole('button', { name: 'Start met koken' }).waitFor();
     const steps = await page.locator('ol li').allInnerTexts();
     assert(steps.some((s) => s.includes('°C')), `Fahrenheit converted: ${steps}`);
     // Screenshots are not kept: exactly one image (the chosen cover) is stored.
@@ -470,38 +470,38 @@ try {
     });
     try {
       await ai.goto(APP + '#/import');
-      const read = ai.getByRole('button', { name: 'Read with AI' });
-      const send = ai.getByRole('button', { name: 'Send and review' });
-      const code = ai.getByLabel('Private import code');
-      await ai.getByLabel('Recipe text').fill('Pannenkoeken');
+      const read = ai.getByRole('button', { name: 'Lezen met AI' });
+      const send = ai.getByRole('button', { name: 'Versturen en controleren' });
+      const code = ai.getByLabel('Persoonlijke importcode');
+      await ai.getByLabel('Recepttekst').fill('Pannenkoeken');
       await read.click();
-      await ai.getByRole('button', { name: 'Cancel' }).click();
+      await ai.getByRole('button', { name: 'Annuleren' }).click();
       assert(requests.length === 0, 'no upload before explicit consent');
       await read.click();
       await code.fill('wrong-code');
       await send.click();
-      await ai.getByRole('alert').getByText(/Check your private import code/).waitFor();
-      assert((await ai.getByLabel('Recipe text').inputValue()) === 'Pannenkoeken', 'kept source after failure');
+      await ai.getByRole('alert').getByText(/Controleer je persoonlijke importcode/).waitFor();
+      assert((await ai.getByLabel('Recepttekst').inputValue()) === 'Pannenkoeken', 'kept source after failure');
       await code.fill('sample-code-for-mock');
-      await ai.getByLabel(/Remember code/).check();
+      await ai.getByLabel(/Code onthouden/).check();
       await ai.screenshot({ path: join(OUT, 'ai-confirmation.png') });
       await send.click();
-      await ai.getByRole('heading', { name: 'Review import' }).waitFor();
+      await ai.getByRole('heading', { name: 'Recept controleren' }).waitFor();
       assert(requests[1].text === 'Pannenkoeken' && !requests[1].photos, 'only selected text');
       assert(await ai.locator('#recipe-title').inputValue() === 'Pannenkoeken', 'AI result editable');
       await ai.locator('#recipe-title').fill('Pannenkoeken met melk');
-      await ai.getByRole('button', { name: 'Save recipe' }).click();
+      await ai.getByRole('button', { name: 'Recept opslaan' }).click();
       await ai.getByRole('heading', { name: 'Pannenkoeken met melk' }).waitFor();
       await ai.goto(APP + '#/import');
-      await ai.getByRole('radio', { name: /Photos/ }).click();
+      await ai.getByRole('radio', { name: 'Foto’s' }).click();
       await ai.locator('input[type=file][multiple]').setInputFiles([join(OUT, 'shot-a.png'), join(OUT, 'shot-b.png')]);
       await read.click();
       assert((await code.inputValue()) === 'sample-code-for-mock', 'remembered code');
       await send.click();
-      await ai.getByRole('heading', { name: 'Review import' }).waitFor();
+      await ai.getByRole('heading', { name: 'Recept controleren' }).waitFor();
       assert(requests[2].photos.length === 2 && !requests[2].text, 'only ordered photos');
       assert(requests[2].photos.every((photo) => photo.startsWith('data:image/jpeg;base64,')), 'resized JPEG');
-      await ai.getByText(/AI can misread/).waitFor();
+      await ai.getByText(/AI kan recepten verkeerd lezen/).waitFor();
     } finally {
       await ai.close();
     }
@@ -509,18 +509,18 @@ try {
 
   await scenario('Duplicate detection asks before saving', async () => {
     await go('/import');
-    await page.getByRole('radio', { name: 'Paste text' }).click();
-    await page.getByLabel('Recipe text').fill(PASTED.replace('Ovenschotel met kip en spinazie', 'Ovenschotel kip-spinazie'));
-    await page.getByRole('button', { name: 'Read recipe' }).click();
-    await page.getByRole('button', { name: 'Save recipe' }).click();
-    await page.getByRole('heading', { name: 'Similar recipe found' }).waitFor();
-    await page.getByRole('button', { name: 'Cancel' }).last().click();
-    await page.getByRole('button', { name: 'Cancel' }).first().click();
-    await page.getByRole('button', { name: 'Discard' }).click();
-    await page.getByRole('heading', { name: 'Add recipe' }).waitFor();
+    await page.getByRole('radio', { name: 'Tekst plakken' }).click();
+    await page.getByLabel('Recepttekst').fill(PASTED.replace('Ovenschotel met kip en spinazie', 'Ovenschotel kip-spinazie'));
+    await page.getByRole('button', { name: 'Recept lezen' }).click();
+    await page.getByRole('button', { name: 'Recept opslaan' }).click();
+    await page.getByRole('heading', { name: 'Dit recept lijkt op een ander' }).waitFor();
+    await page.getByRole('button', { name: 'Annuleren' }).last().click();
+    await page.getByRole('button', { name: 'Annuleren' }).first().click();
+    await page.getByRole('button', { name: 'Weggooien' }).click();
+    await page.getByRole('heading', { name: 'Recept toevoegen' }).waitFor();
     await go('/');
-    await page.getByText('2 recipes').waitFor();
-    assert((await page.getByRole('list', { name: 'Recipes' }).locator('> li').count()) === 2, 'still two recipes');
+    await page.getByText('2 recepten').waitFor();
+    assert((await page.getByRole('list', { name: 'Recepten' }).locator('> li').count()) === 2, 'still two recipes');
   });
 
   await scenario('7. Close and reopen the application without losing data', async () => {
@@ -539,36 +539,36 @@ try {
 
   await scenario('8. Add recipes to the weekly dinner planner', async () => {
     await p.goto(`${APP}#/planner?week=2026-12-21`);
-    await p.getByRole('heading', { name: 'Week planner' }).waitFor();
-    const addButtons = p.getByRole('button', { name: 'Add', exact: true });
+    await p.getByRole('heading', { name: 'Weekplanner' }).waitFor();
+    const addButtons = p.getByRole('button', { name: 'Toevoegen', exact: true });
     await addButtons.nth(0).click();
     await p.getByRole('button', { name: /Ovenschotel kip-spinazie/ }).click();
     await addButtons.nth(2).click();
     await p.getByRole('button', { name: /Banana Bread/i }).click();
     await p.getByRole('link', { name: /Ovenschotel kip-spinazie/ }).waitFor();
     // Plan 6 servings for Monday
-    await p.getByRole('button', { name: 'More servings' }).first().click();
-    await p.getByRole('button', { name: 'More servings' }).first().click();
-    await p.getByLabel('6 servings').waitFor();
+    await p.getByRole('button', { name: 'Meer personen' }).first().click();
+    await p.getByRole('button', { name: 'Meer personen' }).first().click();
+    await p.getByLabel('6 personen').waitFor();
     await p.waitForTimeout(400);
     await p.screenshot({ path: join(OUT, '08-planner.png') });
   });
 
   await scenario('9. Generate a shopping list grouped by recipe', async () => {
-    await p.getByRole('button', { name: 'Shop whole week' }).click();
-    await p.getByRole('button', { name: 'View' }).click();
-    await p.getByRole('heading', { name: 'Shopping list' }).waitFor();
+    await p.getByRole('button', { name: 'Boodschappen voor de week' }).click();
+    await p.getByRole('button', { name: 'Bekijken' }).click();
+    await p.getByRole('heading', { name: 'Boodschappenlijst' }).waitFor();
     const groups = p.locator('section[aria-label]');
     assert((await groups.count()) === 2, 'two recipe groups');
     const first = await groups.nth(0).innerText();
-    assert(first.includes('675 g kipfilet') && first.includes('6 servings'), `scaled for 6 servings: ${first}`);
-    await p.getByLabel('New shopping item').fill('Koffie');
-    await p.getByRole('button', { name: 'Add', exact: true }).click();
-    await p.getByText('Added by you').waitFor();
+    assert(first.includes('675 g kipfilet') && first.includes('6 personen'), `scaled for 6 servings: ${first}`);
+    await p.getByLabel('Nieuwe boodschap').fill('Koffie');
+    await p.getByRole('button', { name: 'Toevoegen', exact: true }).click();
+    await p.getByText('Zelf toegevoegd').waitFor();
     await p.getByText('675 g kipfilet, in blokjes').click();
     await p.waitForFunction(() => document.querySelectorAll('input[type=checkbox]:checked').length === 1);
     await p.reload();
-    await p.getByText('Added by you').waitFor();
+    await p.getByText('Zelf toegevoegd').waitFor();
     assert(await p.getByRole('checkbox', { name: /675 g kipfilet/ }).isChecked(), 'checkbox state persisted');
     await p.waitForTimeout(400);
     await p.screenshot({ path: join(OUT, '09-shopping.png') });
@@ -577,42 +577,42 @@ try {
   await scenario('10. Use cooking mode and persist progress', async () => {
     await p.goto(`${APP}#/`);
     await p.getByText('Ovenschotel kip-spinazie').click();
-    await p.getByRole('button', { name: 'Start cooking' }).click();
-    await p.getByText('Screen stays on').or(p.getByText(/Screen may dim|may dim/)).first().waitFor();
+    await p.getByRole('button', { name: 'Start met koken' }).click();
+    await p.getByText('Scherm blijft aan').or(p.getByText(/kan uitgaan/)).first().waitFor();
     await p.getByRole('checkbox', { name: /kipfilet/ }).check({ force: true });
-    await p.getByRole('radio', { name: 'Steps' }).click();
-    await p.getByRole('checkbox', { name: /Step 1/ }).check({ force: true });
-    await p.getByRole('button', { name: 'One step at a time' }).click();
-    await p.getByRole('button', { name: /Next/ }).click();
-    await p.getByText('Step 3 of 4').or(p.getByText('Step 2 of 4')).first().waitFor();
+    await p.getByRole('radio', { name: 'Stappen' }).click();
+    await p.getByRole('checkbox', { name: /Stap 1/ }).check({ force: true });
+    await p.getByRole('button', { name: 'Stap voor stap' }).click();
+    await p.getByRole('button', { name: /Volgende/ }).click();
+    await p.getByText('Stap 3 van 4').or(p.getByText('Stap 2 van 4')).first().waitFor();
     await p.waitForTimeout(400);
     await p.screenshot({ path: join(OUT, '10-cooking.png') });
     await p.reload();
-    await p.getByText(/Step \d of 4/).waitFor();
-    await p.getByText(/2\/4 steps|1\/4 steps/).waitFor();
-    await p.getByRole('radio', { name: 'Ingredients' }).click();
+    await p.getByText(/Stap \d van 4/).waitFor();
+    await p.getByText(/[12]\/4 stappen/).waitFor();
+    await p.getByRole('radio', { name: 'Ingrediënten' }).click();
     assert(await p.getByRole('checkbox', { name: /kipfilet/ }).isChecked(), 'ingredient check persisted');
   });
 
   await scenario('11. Export a complete backup and restore it', async () => {
     await p.goto(`${APP}#/settings`);
-    const [download] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Download backup' }).click()]);
+    const [download] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Back-up downloaden' }).click()]);
     const file = join(OUT, download.suggestedFilename());
     await download.saveAs(file);
     assert(/recipe-library-backup-\d{4}-\d{2}-\d{2}\.zip/.test(file), 'backup filename');
-    await p.getByText(/Last backup:/).filter({ hasNotText: 'never' }).waitFor();
+    await p.getByText(/Laatste back-up:/).filter({ hasNotText: 'nog nooit' }).waitFor();
     // Wipe everything, then restore.
-    await p.getByRole('button', { name: 'Reset all data' }).click();
-    await p.getByLabel(/Type DELETE/).fill('DELETE');
-    await p.getByRole('button', { name: 'Delete everything' }).click();
+    await p.getByRole('button', { name: 'Alle gegevens wissen' }).click();
+    await p.getByLabel(/Typ WISSEN/).fill('WISSEN');
+    await p.getByRole('button', { name: 'Alles verwijderen' }).click();
     await p.waitForURL(/#\/$/);
-    await p.getByText('Your recipe library is empty').waitFor();
+    await p.getByText('Je receptenboek is nog leeg').waitFor();
     await p.goto(`${APP}#/settings`);
     await p.locator('input[accept=".zip,application/zip"]').setInputFiles(file);
-    await p.getByRole('heading', { name: 'Restore backup' }).waitFor();
-    await p.getByText(/2 recipes · 1 images/).waitFor();
-    await p.getByRole('button', { name: 'Merge backup' }).click();
-    await p.getByText(/Backup restored/).waitFor();
+    await p.getByRole('heading', { name: 'Back-up terugzetten' }).waitFor();
+    await p.getByText(/Recepten: 2 · Foto’s: 1/).waitFor();
+    await p.getByRole('button', { name: 'Back-up samenvoegen' }).click();
+    await p.getByText(/Back-up teruggezet/).waitFor();
     await p.goto(`${APP}#/`);
     await p.getByText('Ovenschotel kip-spinazie').waitFor();
     await p.goto(`${APP}#/shopping`);
@@ -624,24 +624,24 @@ try {
     (await import('node:fs')).writeFileSync(bad, 'not a zip');
     await p.goto(`${APP}#/settings`);
     await p.locator('input[accept=".zip,application/zip"]').setInputFiles(bad);
-    await p.getByText(/not a valid backup/).waitFor();
+    await p.getByText(/geen geldige back-up/).waitFor();
   });
 
   await scenario('14. Perform OCR offline after downloading the resources', async () => {
     await p.goto(`${APP}#/settings?section=ocr`);
-    await p.getByText('Available offline', { exact: true }).or(p.getByRole('button', { name: 'Download for offline use' })).first().waitFor();
+    await p.getByText('Offline beschikbaar', { exact: true }).or(p.getByRole('button', { name: 'Downloaden voor offline gebruik' })).first().waitFor();
     // Scenario 11 reset all data (including the OCR cache), so this exercises the explicit download.
-    if (await p.getByRole('button', { name: 'Download for offline use' }).isVisible()) {
-      await p.getByRole('button', { name: 'Download for offline use' }).click();
+    if (await p.getByRole('button', { name: 'Downloaden voor offline gebruik' }).isVisible()) {
+      await p.getByRole('button', { name: 'Downloaden voor offline gebruik' }).click();
     }
-    await p.getByText('Available offline', { exact: true }).waitFor({ timeout: 60000 });
+    await p.getByText('Offline beschikbaar', { exact: true }).waitFor({ timeout: 60000 });
     await context.setOffline(true);
     await p.goto(`${APP}#/import`);
-    await p.getByRole('radio', { name: 'Screenshots' }).click();
+    await p.getByRole('radio', { name: 'Foto’s' }).click();
     await p.locator('input[type=file][multiple]').setInputFiles([join(OUT, 'shot-a.png')]);
-    await p.getByRole('button', { name: 'Read text' }).click();
-    await p.getByLabel(/Recognised text/).waitFor({ timeout: 120000 });
-    assert(/Banana/i.test(await p.getByLabel(/Recognised text/).inputValue()), 'offline OCR text');
+    await p.getByRole('button', { name: 'Tekst lezen' }).click();
+    await p.getByLabel(/Herkende tekst/).waitFor({ timeout: 120000 });
+    assert(/Banana/i.test(await p.getByLabel(/Herkende tekst/).inputValue()), 'offline OCR text');
   });
 
   await scenario('13. Use saved recipes offline', async () => {
@@ -656,8 +656,8 @@ try {
     servedDir = 'dist-e2e-v2';
     await p.goto(`${APP}#/settings`);
     await p.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
-    await p.getByText('A new version is available').waitFor({ timeout: 30000 });
-    await p.getByRole('button', { name: 'Update' }).click();
+    await p.getByText('Er is een nieuwe versie').waitFor({ timeout: 30000 });
+    await p.getByRole('button', { name: 'Bijwerken' }).click();
     await p.waitForLoadState('load');
     await p.getByText('1.0.1-e2e').waitFor({ timeout: 30000 });
     await p.goto(`${APP}#/`);
@@ -672,11 +672,11 @@ try {
     await p.waitForTimeout(400);
     await p.screenshot({ path: join(OUT, '11-desktop-library.png') });
     await p.getByText('Ovenschotel kip-spinazie').click();
-    await p.getByRole('button', { name: 'Start cooking' }).waitFor();
+    await p.getByRole('button', { name: 'Start met koken' }).waitFor();
     await p.waitForTimeout(400);
     await p.screenshot({ path: join(OUT, '12-desktop-detail.png') });
     await p.goto(`${APP}#/settings`);
-    await p.getByRole('radio', { name: 'Dark' }).click();
+    await p.getByRole('radio', { name: 'Donker' }).click();
     await p.goto(`${APP}#/`);
     await p.getByText('Ovenschotel kip-spinazie').waitFor();
     await p.waitForTimeout(400);

@@ -38,12 +38,12 @@ function ItemRow({ item }: { item: ShoppingItem }) {
               .catch(fail);
           }}
         >
-          <input className="field h-10 flex-1" value={text} autoFocus aria-label="Item text" onChange={(e) => setText(e.target.value)} />
-          <IconButton label="Save item" size="sm" variant="primary" type="submit">
+          <input className="field h-10 flex-1" value={text} autoFocus aria-label="Tekst van de boodschap" onChange={(e) => setText(e.target.value)} />
+          <IconButton label="Boodschap opslaan" size="sm" variant="primary" type="submit">
             <Check className="size-4" />
           </IconButton>
           <IconButton
-            label="Cancel editing"
+            label="Bewerken annuleren"
             size="sm"
             onClick={() => {
               setText(item.text);
@@ -69,10 +69,10 @@ function ItemRow({ item }: { item: ShoppingItem }) {
         <CheckIndicator checked={item.checked} />
         <span className={cx('text-[15px] leading-relaxed [overflow-wrap:anywhere] sm:text-[16px]', item.checked && 'text-ink-3 line-through decoration-ink-3/60')}>{item.text}</span>
       </label>
-      <IconButton label={`Edit ${item.text}`} size="sm" className="opacity-70 group-hover:opacity-100" onClick={() => setEditing(true)}>
+      <IconButton label={`${item.text} bewerken`} size="sm" className="opacity-70 group-hover:opacity-100" onClick={() => setEditing(true)}>
         <Pencil className="size-4" />
       </IconButton>
-      <IconButton label={`Remove ${item.text}`} size="sm" className="opacity-70 group-hover:opacity-100" onClick={() => void removeShoppingItem(item.id).catch(fail)}>
+      <IconButton label={`${item.text} verwijderen`} size="sm" className="opacity-70 group-hover:opacity-100" onClick={() => void removeShoppingItem(item.id).catch(fail)}>
         <X className="size-4" />
       </IconButton>
     </li>
@@ -93,21 +93,21 @@ function GroupCard({ group, items }: { group: ShoppingGroup; items: ShoppingItem
                 {group.title}
               </Link>
             ) : (
-              <span className="truncate">{group.title}</span>
+              <span className="truncate">{group.manual ? 'Extra boodschappen' : group.title}</span>
             )}
           </h2>
           <p className="mt-1 text-[13px] font-semibold text-ink-3">
-            {group.manual ? 'Added by you' : group.subtitle ?? 'From recipe'} · {done}/{items.length}
+            {group.manual ? 'Zelf toegevoegd' : group.subtitle ?? 'Uit recept'} · {done}/{items.length}
           </p>
         </div>
         <IconButton
-          label={`Remove ${group.title} from the list`}
+          label={`${group.manual ? 'Extra boodschappen' : group.title} van de lijst halen`}
           size="sm"
           onClick={async () => {
             const ok = await confirm({
-              title: 'Remove group?',
-              message: `All ${items.length} items of “${group.title}” will be removed from the shopping list.`,
-              confirmLabel: 'Remove',
+              title: 'Groep verwijderen?',
+              message: `Alles van “${group.manual ? 'Extra boodschappen' : group.title}” (${items.length}) verdwijnt van de boodschappenlijst.`,
+              confirmLabel: 'Verwijderen',
               danger: true,
             });
             if (ok) await removeShoppingGroup(group.id).catch((err: unknown) => toast(toUserMessage(err), 'error'));
@@ -142,18 +142,18 @@ export function ShoppingPage() {
     setMenuOpen(false);
     try {
       await navigator.clipboard.writeText(text);
-      toast('Shopping list copied');
+      toast('Boodschappenlijst gekopieerd');
     } catch {
-      toast('Copying is not allowed in this browser. Use Share instead.', 'error');
+      toast('Kopiëren mag niet in deze browser. Gebruik Delen.', 'error');
     }
   };
 
   const share = async () => {
     setMenuOpen(false);
     try {
-      await navigator.share({ title: 'Shopping list', text });
+      await navigator.share({ title: 'Boodschappenlijst', text });
     } catch (err) {
-      if (!(err instanceof DOMException && err.name === 'AbortError')) toast('The list could not be shared.', 'error');
+      if (!(err instanceof DOMException && err.name === 'AbortError')) toast('De lijst kon niet worden gedeeld.', 'error');
     }
   };
 
@@ -168,17 +168,17 @@ export function ShoppingPage() {
   return (
     <div>
       <PageHeader
-        title="Shopping list"
-        subtitle={items.length ? `${items.length - checkedCount} to buy · ${checkedCount} done` : undefined}
+        title="Boodschappenlijst"
+        subtitle={items.length ? `Nog ${items.length - checkedCount} te halen · ${checkedCount} klaar` : undefined}
         actions={
           items.length > 0 && (
             <>
               {canShare && (
-                <IconButton label="Share list" onClick={() => void share()}>
+                <IconButton label="Lijst delen" onClick={() => void share()}>
                   <Share2 className="size-5" />
                 </IconButton>
               )}
-              <IconButton label="List actions" onClick={() => setMenuOpen(true)}>
+              <IconButton label="Meer acties" onClick={() => setMenuOpen(true)}>
                 <MoreHorizontal className="size-5" />
               </IconButton>
             </>
@@ -193,15 +193,15 @@ export function ShoppingPage() {
           add();
         }}
       >
-        <input className="field h-12 flex-1 bg-surface shadow-soft" placeholder="Add an item, e.g. coffee" aria-label="New shopping item" value={newItem} onChange={(e) => setNewItem(e.target.value)} />
+        <input className="field h-12 flex-1 bg-surface shadow-soft" placeholder="Bijv. koffie" aria-label="Nieuwe boodschap" value={newItem} onChange={(e) => setNewItem(e.target.value)} />
         <Button type="submit" variant="primary" size="lg" icon={<Plus className="size-5" />} disabled={!newItem.trim()}>
-          Add
+          Toevoegen
         </Button>
       </form>
 
       {items.length === 0 ? (
-        <EmptyState icon={<ShoppingBasket className="size-7" />} title="Your shopping list is empty">
-          Add items above, use “Shopping list” on a recipe, or generate a list from the week planner.
+        <EmptyState icon={<ShoppingBasket className="size-7" />} title="Je boodschappenlijst is leeg">
+          Voeg hierboven iets toe, kies “Boodschappen” bij een recept of maak een lijst vanuit de weekplanner.
         </EmptyState>
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
@@ -213,14 +213,14 @@ export function ShoppingPage() {
         </div>
       )}
 
-      <Dialog open={menuOpen} onClose={() => setMenuOpen(false)} title="Shopping list">
+      <Dialog open={menuOpen} onClose={() => setMenuOpen(false)} title="Boodschappenlijst">
         <div className="-mx-2 flex flex-col pb-2">
           <button type="button" className="flex h-12 items-center gap-3 rounded-xl px-3 text-left text-[16px] hover:bg-surface-2" onClick={() => void copy()}>
-            <ClipboardCopy className="size-5 text-ink-3" aria-hidden /> Copy as text
+            <ClipboardCopy className="size-5 text-ink-3" aria-hidden /> Kopiëren als tekst
           </button>
           {canShare && (
             <button type="button" className="flex h-12 items-center gap-3 rounded-xl px-3 text-left text-[16px] hover:bg-surface-2" onClick={() => void share()}>
-              <Share2 className="size-5 text-ink-3" aria-hidden /> Share
+              <Share2 className="size-5 text-ink-3" aria-hidden /> Delen
             </button>
           )}
           <button
@@ -230,11 +230,11 @@ export function ShoppingPage() {
             onClick={() => {
               setMenuOpen(false);
               clearCheckedShoppingItems()
-                .then((n) => toast(`${n} completed item${n === 1 ? '' : 's'} cleared`))
+                .then((n) => toast(`${n} ${n === 1 ? 'boodschap' : 'boodschappen'} opgeruimd`))
                 .catch((err: unknown) => toast(toUserMessage(err), 'error'));
             }}
           >
-            <Check className="size-5 text-ink-3" aria-hidden /> Clear completed items
+            <Check className="size-5 text-ink-3" aria-hidden /> Afgevinkte boodschappen opruimen
           </button>
           <button
             type="button"
@@ -245,18 +245,18 @@ export function ShoppingPage() {
               uncheckAllShoppingItems().catch((err: unknown) => toast(toUserMessage(err), 'error'));
             }}
           >
-            <ListRestart className="size-5 text-ink-3" aria-hidden /> Uncheck all
+            <ListRestart className="size-5 text-ink-3" aria-hidden /> Alle vinkjes weghalen
           </button>
           <button
             type="button"
             className="flex h-12 items-center gap-3 rounded-xl px-3 text-left text-[16px] text-danger hover:bg-danger-soft"
             onClick={async () => {
               setMenuOpen(false);
-              const ok = await confirm({ title: 'Clear shopping list?', message: 'All items will be removed. Your recipes are not affected.', confirmLabel: 'Clear list', danger: true });
+              const ok = await confirm({ title: 'Boodschappenlijst leegmaken?', message: 'Alles verdwijnt van de lijst. Je recepten blijven bewaard.', confirmLabel: 'Leegmaken', danger: true });
               if (ok) await clearShoppingList().catch((err: unknown) => toast(toUserMessage(err), 'error'));
             }}
           >
-            <Trash2 className="size-5" aria-hidden /> Clear entire list
+            <Trash2 className="size-5" aria-hidden /> Hele lijst leegmaken
           </button>
         </div>
       </Dialog>

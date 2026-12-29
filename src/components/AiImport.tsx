@@ -40,7 +40,7 @@ export function AiImport({ source, cover }: { source: AiSource; cover?: File }) 
     const timeout = window.setTimeout(() => task.abort(), 75000);
     try {
       if (await db.drafts.get('import')) {
-        setError('Continue or discard the pending import first.');
+        setError('Ga eerst verder met de openstaande import of verwijder die.');
         return;
       }
       const { recipe, warnings } = await recognizeRecipe(source, code.trim(), task.signal);
@@ -53,7 +53,7 @@ export function AiImport({ source, cover }: { source: AiSource; cover?: File }) 
       if (!task.signal.aborted) navigate('/import/review');
     } catch (err) {
       if (controller.current === task) {
-        setError(task.signal.aborted ? 'AI took too long. Try again or import offline.' : toUserMessage(err, 'Could not read the recipe. Check your connection or use offline import.'));
+        setError(task.signal.aborted ? 'De AI deed er te lang over. Probeer het opnieuw of importeer zonder AI.' : toUserMessage(err, 'Het recept kon niet worden gelezen. Controleer je verbinding of importeer zonder AI.'));
       }
     } finally {
       clearTimeout(timeout);
@@ -72,35 +72,35 @@ export function AiImport({ source, cover }: { source: AiSource; cover?: File }) 
         setError('');
         setOpen(true);
       }}>
-        {online ? 'Read with AI' : 'AI offline'}
+        {online ? 'Lezen met AI' : 'AI is offline'}
       </Button>
       <Dialog
         open={open}
-        title="Read with AI"
+        title="Lezen met AI"
         onClose={close}
         footer={
           <>
-            <Button variant="ghost" onClick={close}>Cancel</Button>
+            <Button variant="ghost" onClick={close}>Annuleren</Button>
             <Button variant="primary" loading={busy} disabled={!online || !code.trim() || Boolean(problem)} onClick={() => void run()}>
-              {busy ? 'Reading…' : 'Send and review'}
+              {busy ? 'Lezen…' : 'Versturen en controleren'}
             </Button>
           </>
         }
       >
         <div className="space-y-4">
           <p className="text-[15px] text-ink-2">
-            {isText ? 'Only the pasted text' : source.length === 1 ? 'One resized photo' : source.length + ' resized photos'} will be sent to Cloudflare Workers AI. Your library stays on this device. Check the result before saving.
+            Naar Cloudflare Workers AI {isText ? 'gaat alleen de geplakte tekst' : source.length === 1 ? 'gaat één verkleinde foto' : 'gaan ' + source.length + ' verkleinde foto’s'}. Je receptenboek blijft op dit apparaat. Controleer het resultaat voordat je het opslaat.
           </p>
           <label className="block">
-            <span className="label">Private import code</span>
+            <span className="label">Persoonlijke importcode</span>
             <input className="field" type="password" autoComplete="off" autoCapitalize="none" spellCheck={false} value={code} disabled={busy} onChange={(e) => { setCode(e.target.value); setError(''); }} />
-            <span className="mt-1 block text-[13px] text-ink-3">Use the code for this recipe library. Never enter your Cloudflare password or API token.</span>
+            <span className="mt-1 block text-[13px] text-ink-3">Gebruik de code van dit receptenboek. Vul hier nooit je Cloudflare-wachtwoord of API-token in.</span>
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" className="size-4 accent-[var(--c-accent)]" checked={remember} disabled={busy} onChange={(e) => setRemember(e.target.checked)} />
-            Remember code on this device
+            Code onthouden op dit apparaat
           </label>
-          {(error || problem || !online) && <div role="alert"><Notice tone="warn">{error || problem || 'Connect to the internet to use AI.'}</Notice></div>}
+          {(error || problem || !online) && <div role="alert"><Notice tone="warn">{error || problem || 'Maak verbinding met internet om AI te gebruiken.'}</Notice></div>}
         </div>
       </Dialog>
     </>
