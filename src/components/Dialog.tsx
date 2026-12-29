@@ -58,7 +58,7 @@ export function Dialog({
         <>
           <div className="flex items-center gap-3 px-5 pt-4 pb-3 sm:px-7 sm:pt-5">
             <h2 className="section-title flex-1">{title}</h2>
-            <IconButton label="Close" onClick={onClose} size="sm">
+            <IconButton label="Sluiten" onClick={onClose} size="sm">
               <X className="size-5" />
             </IconButton>
           </div>

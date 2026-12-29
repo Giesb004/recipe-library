@@ -71,10 +71,10 @@ export default defineConfig({
       includeAssets: ['cookbook-logo-64.png', 'cookbook-touch-180.png'],
       manifest: {
         id: base,
-        name: 'Recipe Library',
-        short_name: 'Recipes',
-        description: 'Your personal recipe library, week planner and shopping list. Works offline with optional online AI import.',
-        lang: 'en',
+        name: 'Receptenboek',
+        short_name: 'Recepten',
+        description: 'Je eigen receptenboek, weekplanner en boodschappenlijst. Werkt offline, met optioneel importeren via AI.',
+        lang: 'nl',
         start_url: base,
         scope: base,
         share_target: {
@@ -85,8 +85,8 @@ export default defineConfig({
         },
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#f8f7f4',
-        theme_color: '#f8f7f4',
+        background_color: '#fffaf4',
+        theme_color: '#fffaf4',
         categories: ['food', 'lifestyle', 'productivity'],
         icons: [
           { src: 'cookbook-icon-192.png', sizes: '192x192', type: 'image/png' },

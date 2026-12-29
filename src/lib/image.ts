@@ -11,13 +11,13 @@ export function validateImageFile(file: File): string | null {
   const type = file.type.toLowerCase();
   const name = file.name.toLowerCase();
   if (/\.(heic|heif)$/.test(name) || type.includes('heic') || type.includes('heif')) {
-    return `"${file.name}" is a HEIC photo, which browsers cannot read. Take a screenshot instead, or export the photo as JPEG.`;
+    return `"${file.name}" is een HEIC-foto en die kan een browser niet lezen. Maak een schermafbeelding of bewaar de foto als JPEG.`;
   }
   if (!(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(type)) {
-    return `"${file.name}" is not a supported image. Use JPEG, PNG or WebP.`;
+    return `"${file.name}" wordt niet ondersteund. Gebruik JPEG, PNG of WebP.`;
   }
-  if (file.size === 0) return `"${file.name}" is empty.`;
-  if (file.size > MAX_INPUT_BYTES) return `"${file.name}" is larger than 40 MB. Use a smaller image.`;
+  if (file.size === 0) return `"${file.name}" is leeg.`;
+  if (file.size > MAX_INPUT_BYTES) return `"${file.name}" is groter dan 40 MB. Kies een kleinere afbeelding.`;
   return null;
 }
 
@@ -45,7 +45,7 @@ async function decode(blob: Blob): Promise<Decoded> {
     await img.decode();
     return { source: img, width: img.naturalWidth, height: img.naturalHeight, close: () => undefined };
   } catch {
-    throw new UserFacingError('This image could not be read. It may be damaged or in an unsupported format.');
+    throw new UserFacingError('Deze afbeelding kon niet worden gelezen. Misschien is het bestand beschadigd of wordt de soort niet ondersteund.');
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -75,7 +75,7 @@ export async function recipePhoto(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new UserFacingError('Could not prepare this photo.'));
+    reader.onerror = () => reject(new UserFacingError('Deze foto kon niet worden voorbereid.'));
     reader.readAsDataURL(blob);
   });
 }
@@ -90,7 +90,7 @@ async function resizeImage(file: Blob, format: 'image/webp' | 'image/jpeg'): Pro
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new UserFacingError('Your browser could not process this image.');
+    if (!ctx) throw new UserFacingError('Je browser kon deze afbeelding niet verwerken.');
     if (format === 'image/jpeg') {
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, width, height);
@@ -101,7 +101,7 @@ async function resizeImage(file: Blob, format: 'image/webp' | 'image/jpeg'): Pro
     let blob = await canvasToBlob(canvas, format, format === 'image/jpeg' ? 0.9 : 0.82);
     // Some browsers (older Safari) silently return PNG for WebP requests.
     if (!blob || blob.type !== format) blob = await canvasToBlob(canvas, 'image/jpeg', 0.85);
-    if (!blob) throw new UserFacingError('Your browser could not compress this image.');
+    if (!blob) throw new UserFacingError('Je browser kon deze afbeelding niet verkleinen.');
     canvas.width = 0;
     canvas.height = 0;
     return { blob, mimeType: blob.type, width, height };

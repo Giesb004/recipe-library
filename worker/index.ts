@@ -1,3 +1,4 @@
+import { handlePhotos, type PhotoEnv } from './photos';
 import { MAX_BODY, MAX_PHOTOS, MAX_TEXT, readExtraction } from '../src/lib/aiRecipe';
 
 const model = '@cf/meta/llama-4-scout-17b-16e-instruct';
@@ -23,7 +24,7 @@ const properties = {
 };
 const schema = { type: 'object', properties, required: Object.keys(properties) };
 
-interface Env {
+interface Env extends PhotoEnv {
   APP_ORIGIN: string;
   IMPORT_KEY_HASH: string;
   LIMIT: { limit(options: { key: string }): Promise<{ success: boolean }> };
@@ -75,8 +76,11 @@ async function authorized(request: Request, expected: string): Promise<boolean> 
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    if (new URL(request.url).pathname !== '/api/recognize') return new Response(null, { status: 404 });
+    const { pathname } = new URL(request.url);
+    const photos = pathname === '/api/photos' || pathname === '/api/photos/file';
+    if (!photos && pathname !== '/api/recognize') return new Response(null, { status: 404 });
     if (!env.APP_ORIGIN || request.headers.get('Origin') !== env.APP_ORIGIN) return new Response(null, { status: 403 });
+    if (photos) return handlePhotos(request, env, env.APP_ORIGIN);
     const headers = {
       'Access-Control-Allow-Origin': env.APP_ORIGIN,
       'Access-Control-Allow-Methods': 'POST',

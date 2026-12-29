@@ -40,7 +40,7 @@ type Records = Awaited<ReturnType<typeof readLibrary>>;
 export const snapshot = () => db.transaction('r', tables, readLibrary);
 export const fingerprint = (records: Records) => hashBytes(new TextEncoder().encode(JSON.stringify(records)));
 export const account = () => getSetting<CloudAccount | null>(CLOUD_SETTING, null);
-const changed = () => new UserFacingError('The library changed while connecting. Try again. No local changes were replaced.');
+const changed = () => new UserFacingError('Het receptenboek veranderde tijdens het verbinden. Probeer het opnieuw. Er is niets op dit apparaat vervangen.');
 
 function state(code: string, head: CloudHead, images: CloudImage[], hash: string, count: number): CloudAccount {
   const { version, updatedAt, bytes } = head;
@@ -89,7 +89,7 @@ export function disconnectCloud() {
   return withCloudLock(() => db.settings.bulkDelete([CLOUD_SETTING, PENDING_UPLOAD]));
 }
 
-const invalidBackup = () => new UserFacingError('The cloud copy could not be verified. Your local library is unchanged.');
+const invalidBackup = () => new UserFacingError('De cloudkopie kon niet worden gecontroleerd. Je receptenboek op dit apparaat is niet gewijzigd.');
 
 async function readIndex(client: Awaited<ReturnType<typeof cloudStorage>>, head: CloudHead) {
   const data = await client.readIndex(head);
@@ -112,14 +112,14 @@ async function upload(code: string, previous: CloudAccount | null, progress: (va
   const local = await snapshot();
   const hash = await fingerprint(local);
   if (!previous && !Object.values(local).some((rows) => rows.length)) {
-    throw new UserFacingError('This browser has no saved data. Open the app where your recipes are saved or add your first recipe, then connect.');
+    throw new UserFacingError('Deze browser heeft geen opgeslagen gegevens. Open de app waar je recepten staan of voeg je eerste recept toe, en maak dan verbinding.');
   }
   if (previous?.count && !local.recipes.length) {
-    throw new UserFacingError('The library is empty. Your previous cloud copy is protected. Add a recipe or restore from the cloud.');
+    throw new UserFacingError('Het receptenboek is leeg. Je vorige cloudkopie is beschermd. Voeg een recept toe of zet de cloudkopie terug.');
   }
   const head = await client.head();
   if (replaceVersion && head?.version !== replaceVersion) throw new CloudConflictError();
-  if (previous && !head) throw new UserFacingError('No cloud backup was found. Your local library is safe.');
+  if (previous && !head) throw new UserFacingError('Geen cloudback-up gevonden. Je receptenboek op dit apparaat is veilig.');
   if (head && head.version !== previous?.version) {
     const confirmed = await finishPending(code, previous, head);
     if (confirmed) {
@@ -149,15 +149,15 @@ async function upload(code: string, previous: CloudAccount | null, progress: (va
       images.push(saved);
       continue;
     }
-    progress('Uploading cover ' + (images.length + 1) + ' of ' + ids.size);
+    progress('Foto uploaden: ' + (images.length + 1) + ' van ' + ids.size);
     const image = await db.images.get(id);
-    if (!image) throw new UserFacingError('A cover photo is missing. Check the recipe before backing it up.');
+    if (!image) throw new UserFacingError('Er ontbreekt een foto. Controleer het recept voordat je een back-up maakt.');
     const { blob, ...meta } = image;
     const bytes = new Uint8Array(await blob.arrayBuffer());
-    if (await hashBytes(bytes) !== id) throw new UserFacingError('A cover photo is damaged. The previous backup is safe.');
+    if (await hashBytes(bytes) !== id) throw new UserFacingError('Een foto is beschadigd. De vorige back-up is veilig.');
     images.push({ ...meta, chunks: await client.store(bytes, existing) });
   }
-  progress('Saving the library…');
+  progress('Receptenboek opslaan…');
   const parts = await client.storeIndex({ format: 1, records: local, images }, existing);
   // The server can finish the commit after the tab closes or the connection
   // drops. Record what we sent before that can happen.
@@ -180,7 +180,7 @@ async function readVerifiedCopy(code: string, head: CloudHead, progress: (value:
 
   const files = [];
   for (const { chunks, ...meta } of images) {
-    progress('Checking cover ' + (files.length + 1) + ' of ' + images.length);
+    progress('Foto controleren: ' + (files.length + 1) + ' van ' + images.length);
     if (!['image/jpeg', 'image/webp', 'image/png'].includes(meta.mimeType)) throw invalidBackup();
     const bytes = await client.read(chunks);
     if (bytes.length !== meta.size || await hashBytes(bytes) !== meta.id) throw invalidBackup();

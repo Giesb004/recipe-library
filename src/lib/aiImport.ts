@@ -25,20 +25,20 @@ export function toDraft(data: Extraction): ParseResult {
     }));
   }
   recipe.steps = data.steps.map((line) => ({ id: createId(), text: convertTemperaturesInText(line).text }));
-  const warnings = ['AI can misread recipes. Check the amounts, times and temperatures against the original.'];
-  if (!recipe.title) warnings.push('Please enter a title.');
-  if (!recipe.servings) warnings.push('Set the number of servings to enable scaling.');
-  if (!data.groups.length) warnings.push('No ingredients were found.');
-  if (!recipe.steps.length) warnings.push('No preparation steps were found.');
+  const warnings = ['AI kan recepten verkeerd lezen. Vergelijk hoeveelheden, tijden en temperaturen met het origineel.'];
+  if (!recipe.title) warnings.push('Vul een titel in.');
+  if (!recipe.servings) warnings.push('Vul het aantal personen in om te kunnen omrekenen.');
+  if (!data.groups.length) warnings.push('Er zijn geen ingrediënten gevonden.');
+  if (!recipe.steps.length) warnings.push('Er zijn geen bereidingsstappen gevonden.');
   return { recipe, warnings };
 }
 
 export function inputProblem(source: AiSource) {
   if (typeof source === 'string') {
-    if (!source.trim()) return 'Paste the recipe first.';
-    if (source.trim().length > MAX_TEXT) return 'Trim the recipe to 16,000 characters for AI import.';
+    if (!source.trim()) return 'Plak eerst het recept.';
+    if (source.trim().length > MAX_TEXT) return 'Kort het recept in tot 16.000 tekens om AI te gebruiken.';
   } else if (!source.length || source.length > MAX_PHOTOS) {
-    return 'Choose up to three photos for one AI import.';
+    return 'Kies maximaal drie foto’s per keer.';
   }
   return null;
 }
@@ -54,17 +54,17 @@ export async function recognizeRecipe(source: AiSource, key: string, signal: Abo
     }
   }
   const body = JSON.stringify(typeof source === 'string' ? { text: source.trim() } : { photos });
-  if (new Blob([body]).size > MAX_BODY) throw new UserFacingError('These photos are too large. Try fewer photos or crop the pages.');
+  if (new Blob([body]).size > MAX_BODY) throw new UserFacingError('Deze foto’s zijn te groot. Kies minder foto’s of snijd ze bij.');
   signal.throwIfAborted();
   const response = await fetch('https://recipe-library-ai.koengiesbers.workers.dev/api/recognize', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
     credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', body, signal,
   });
-  if (response.status === 401) throw new UserFacingError('Check your private import code and try again.');
-  if (response.status === 413) throw new UserFacingError('Try fewer photos or crop the pages.');
-  if (response.status === 429) throw new UserFacingError('Too many AI imports. Wait a minute or use offline import.');
-  if (response.status === 422) throw new UserFacingError('No readable recipe found. Try a clearer photo of the written recipe or paste the text.');
-  if (!response.ok) throw new UserFacingError('AI is unavailable or the daily allowance is exhausted. You can still import on this device.');
+  if (response.status === 401) throw new UserFacingError('Controleer je persoonlijke importcode en probeer het opnieuw.');
+  if (response.status === 413) throw new UserFacingError('Kies minder foto’s of snijd ze bij.');
+  if (response.status === 429) throw new UserFacingError('Te veel AI-imports. Wacht een minuut of importeer zonder AI.');
+  if (response.status === 422) throw new UserFacingError('Geen leesbaar recept gevonden. Probeer een duidelijkere foto van het geschreven recept of plak de tekst.');
+  if (!response.ok) throw new UserFacingError('AI is niet beschikbaar of het dagtegoed is op. Importeren zonder AI werkt nog wel.');
   return toDraft(readExtraction(await response.json()));
 }

@@ -97,7 +97,7 @@ describe('recipes', () => {
   });
 
   it('rejects saving without a title and keeps existing data', async () => {
-    await expect(saveRecipe({ ...soup(), title: '  ' })).rejects.toThrow(/title/);
+    await expect(saveRecipe({ ...soup(), title: '  ' })).rejects.toThrow(/titel/);
     expect(await db.recipes.count()).toBe(0);
   });
 });
@@ -151,7 +151,7 @@ describe('AI import privacy and concurrent edits', () => {
 
   it('preserves a draft started while waiting for the network', async () => {
     await addImportDraft({ recipe: soup(), warnings: [], sourceText: null });
-    await expect(addImportDraft({ recipe: pasta(), warnings: [], sourceText: null })).rejects.toThrow(/pending import/);
+    await expect(addImportDraft({ recipe: pasta(), warnings: [], sourceText: null })).rejects.toThrow(/import open/);
     expect((await db.drafts.get('import'))?.recipe.title).toBe('Tomatensoep');
   });
 });

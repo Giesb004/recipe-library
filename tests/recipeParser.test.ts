@@ -169,14 +169,14 @@ Voeg de rest van de melk toe en bak dunne pannenkoeken.`);
     expect(recipe.ingredientGroups[0].ingredients).toHaveLength(0);
     expect(recipe.servings).toBeNull();
     expect(recipe.prepTime).toBeNull();
-    expect(warnings.join(' ')).toMatch(/servings/);
-    expect(warnings.join(' ')).toMatch(/No ingredients/);
+    expect(warnings.join(' ')).toMatch(/personen/);
+    expect(warnings.join(' ')).toMatch(/geen ingrediënten/);
   });
 
   it('flags unlabeled times', () => {
     const { recipe, warnings } = parseRecipeText(`Tomatensoep\n35 min\n4 personen\nIngrediënten\n1 kg tomaten\nBereiding\nKook alles.`);
     expect(recipe.totalTime).toBe(35);
-    expect(warnings.join(' ')).toMatch(/without a label/);
+    expect(warnings.join(' ')).toMatch(/zonder uitleg/);
   });
 });
 

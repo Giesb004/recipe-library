@@ -2,9 +2,11 @@
 
 A personal recipe app for Android, iOS and desktop. Paste text, import photos of written recipes, scale servings, cook step by step, plan dinners and make shopping lists.
 
+The interface is in Dutch. Recipes can be in Dutch or English.
+
 - **Offline by default.** The app runs on GitHub Pages. Recipes and images are stored locally in IndexedDB. Text parsing and local screenshot recognition need no API.
 - **Optional cloud backup.** Save an encrypted private copy in Cloudflare and restore it on a new phone. See [Cloud backup](#cloud-backup).
-- **Optional AI import.** **Read with AI → Send and review** sends the selected text or resized photos to a private, code-protected Cloudflare Worker. See [AI import](#ai-import) for privacy, configuration and usage limits.
+- **Optional AI import.** **Lezen met AI → Versturen en controleren** sends the selected text or resized photos to a private, code-protected Cloudflare Worker. See [AI import](#ai-import) for privacy, configuration and usage limits.
 - **Installable.** The Progressive Web App works offline after setup.
 
 ---
@@ -42,15 +44,17 @@ A personal recipe app for Android, iOS and desktop. Paste text, import photos of
 
 ### Find a cover photo
 
-In **Review import** or **Edit recipe**, tap **Cover image → Find photo**. The app searches [Wikimedia Commons](https://commons.wikimedia.org/) using the title. Edit the search if needed. The search sends only that term and needs an internet connection. Photos with supported Creative Commons licences are available without an account or paid API.
+On a recipe, tap **Foto toevoegen** (or **⋯ → Andere foto kiezen**). While editing, tap **Foto zoeken**. The app shortens the title to a few words ("Romige pasta met zalm" becomes "pasta zalm") and searches [Pexels](https://www.pexels.com/) through the Worker. You can change the search, load more photos or pick your own photo. The search sends only that term and needs an internet connection.
 
-Select a photo to save a compressed copy alongside the recipe. It works offline and travels with cloud and ZIP backups. Its attribution links to the original and the licence.
+Until the Worker has a Pexels key, the app searches [Wikimedia Commons](https://commons.wikimedia.org/) instead. See [Photo search](#photo-search) for the setup.
+
+Select a photo to save a compressed copy alongside the recipe. It works offline and travels with cloud and ZIP backups. The recipe credits and links to the photographer or the original.
 
 ### Save a recipe from ChatGPT
 
-- Copy the answer in ChatGPT, open **+ → Paste from ChatGPT**, check the ingredients and steps, then tap **Save recipe**. If the browser blocks clipboard access, paste into the text box and tap **Read recipe**.
-- On Android with the app installed, select the recipe text and choose **Share → Recipes** if available. A shared conversation URL alone does not contain the recipe. No chat history is accessed.
-- For a clickable link to the final version in a chat, open **+ → Get a save link in ChatGPT → Copy prompt**. Paste the prompt into that chat. Open the resulting link in the browser you use for your library.
+- Copy the answer in ChatGPT, open **+ → Plakken uit ChatGPT**, check the ingredients and steps, then tap **Recept opslaan**. If the browser blocks clipboard access, paste into the text box and tap **Recept lezen**.
+- On Android with the app installed, select the recipe text and choose **Delen → Recepten** if available. A shared conversation URL alone does not contain the recipe. No chat history is accessed.
+- For a clickable link to the final version in a chat, open **+ → Opslaglink maken in ChatGPT → Opdracht kopiëren**. Paste the prompt into that chat. Open the resulting link in the browser you use for your library.
 
 The link format is `<app URL>#/import?text=<URL-encoded recipe>`. Put the title, servings, headings, each ingredient and each numbered step on separate lines. Anyone who receives the link can read the included recipe. The browser keeps the fragment out of HTTP requests to GitHub Pages. Android text shares are handled by the installed service worker. Both paths use the local parser, open an editable draft and require an explicit save. If a chat app truncates a long link, copy the recipe text instead.
 
@@ -141,11 +145,11 @@ Installed copies of the app keep the data of the URL they were installed from. I
 
 ## AI import
 
-In **Add recipe**, choose **Paste text** or **Photos & screenshots**. Paste up to 16,000 characters or select one to three photos of one written recipe in reading order. Choose **Read with AI**, enter the library's separate import code and tap **Send and review**. The app creates an editable draft. Verify ingredients, allergens, portions, timing and temperatures before saving. A photo of a finished dish alone is insufficient.
+In **Recept toevoegen**, choose **Tekst plakken** or **Foto’s**. Paste up to 16,000 characters or select one to three photos of one written recipe in reading order. Choose **Lezen met AI**, enter the library's separate import code and tap **Versturen en controleren**. The app creates an editable draft. Verify ingredients, allergens, portions, timing and temperatures before saving. A photo of a finished dish alone is insufficient.
 
-The app re-encodes photos as JPEG with a maximum edge of 1,600 pixels. Each request is limited to 6 MiB. The Worker sends the selected input to Cloudflare Workers AI (Llama 4 Scout). The Worker does not log or persist the recipe. A request can still consume usage if you cancel after sending. **Read recipe** and **Read text** use the original local import paths.
+The app re-encodes photos as JPEG with a maximum edge of 1,600 pixels. Each request is limited to 6 MiB. The Worker sends the selected input to Cloudflare Workers AI (Llama 4 Scout). The Worker does not log or persist the recipe. A request can still consume usage if you cancel after sending. **Recept lezen** and **Tekst lezen** use the original local import paths.
 
-The optional **Remember code on this device** setting stores the import code in that browser's IndexedDB. Use only on trusted devices. **Settings → AI import → Forget import code** removes it. Backups exclude it. Never enter a Cloudflare password or API token here.
+The optional **Code onthouden op dit apparaat** setting stores the import code in that browser's IndexedDB. Use only on trusted devices. **Instellingen → Importeren met AI → Importcode vergeten** removes it. Backups exclude it. Never enter a Cloudflare password or API token here.
 
 ### Worker maintenance
 
@@ -158,11 +162,19 @@ The GitHub Pages deployment publishes only the front end. The independent Worker
 
 On [Workers Free](https://developers.cloudflare.com/workers-ai/platform/pricing/), the daily AI allowance is shared across the account. Above the free quota the request fails and local import remains available. Workers Paid has different billing rules.
 
+## Photo search
+
+The AI Worker also serves `GET /api/photos` (search) and `GET /api/photos/file` (download from `images.pexels.com` only). The Pexels key exists only as a Worker secret. Requests must come from the configured origin. They need no import code, so a rate limit of 40 requests per minute per Cloudflare location protects the free Pexels allowance (200 requests per hour and 20,000 per month by default).
+
+1. Request a free key at [pexels.com/api](https://www.pexels.com/api/).
+2. Add it as the secret `PEXELS_KEY` of the Worker `recipe-library-ai`.
+3. Deploy the Worker again, as described in [Worker maintenance](#worker-maintenance). This adds the `PHOTO_LIMIT` binding and the new routes.
+
 ## Installing the app
 
 **Android (Chrome, Edge, Samsung Internet)**
 1. Open the app URL.
-2. Tap **Install** in **Settings → Install the app**, or use the browser menu **⋮ → Install app / Add to Home screen**.
+2. Tap **Receptenboek installeren** in **Instellingen → App installeren**, or use the browser menu **⋮ → Install app / Add to Home screen**.
 
 **iPhone and iPad (Safari)**
 1. Open the app URL in **Safari**.
@@ -171,17 +183,17 @@ On [Workers Free](https://developers.cloudflare.com/workers-ai/platform/pricing/
 
 **Desktop (Chrome / Edge)**: click the install icon in the address bar. **Safari on macOS**: File → Add to Dock.
 
-After the first visit, the app shell works offline. To use screenshot import offline, open **Settings → Offline text recognition → Download for offline use** once (about 10 MB). The first screenshot import you do online also caches these files.
+After the first visit, the app shell works offline. To use screenshot import offline, open **Instellingen → Offline tekstherkenning → Downloaden voor offline gebruik** once (about 10 MB). The first screenshot import you do online also caches these files.
 
-When a new version is deployed, the app shows **"A new version is available"**. Tap **Update** to reload. Your data in IndexedDB is not touched by updates.
+When a new version is deployed, the app shows **"Er is een nieuwe versie"**. Tap **Bijwerken** to reload. Your data in IndexedDB is not touched by updates.
 
 ## Cloud backup
 
-On the phone and browser containing your library, open **Settings → Cloud backup → Choose recovery file**. Select the private text file or paste its 43-character code. Tap **Connect to Cloudflare**, check the recipe count and choose **Start backup**. Wait for **Automatic backup on** and the saved time. The app remembers your code in this browser. Anyone with this file has access to the library. Keep it in a password manager and use only trusted devices.
+On the phone and browser containing your library, open **Instellingen → Cloudback-up → Herstelbestand kiezen**. Select the private text file or paste its 43-character code. Tap **Verbinden met Cloudflare**, check the recipe count and choose **Back-up starten**. Wait for **Automatische back-up staat aan** and the saved time. The app remembers your code in this browser. Anyone with this file has access to the library. Keep it in a password manager and use only trusted devices.
 
-Saved recipes and their covers, categories, meal plans, shopping lists and cooking progress are included. Drafts, settings and codes are excluded. Changes upload while the app is open and online. Offline edits are checked on reconnect and when you open the app again. **Back up now** checks the cloud revision and uploads pending changes. An empty browser cannot overwrite the last saved recipes. A cloud snapshot is separate from the ZIP backup reminder.
+Saved recipes and their covers, categories, meal plans, shopping lists and cooking progress are included. Drafts, settings and codes are excluded. Changes upload while the app is open and online. Offline edits are checked on reconnect and when you open the app again. **Nu back-up maken** checks the cloud revision and uploads pending changes. An empty browser cannot overwrite the last saved recipes. A cloud snapshot is separate from the ZIP backup reminder.
 
-On a new phone, connect using the same recovery file and choose **Restore from cloud**. The app validates the downloaded records and images before replacing the local library. Preserve local changes in a ZIP first. Restore also enables automatic backup on that phone. Use one primary device at a time. The app can verify and resume an upload after a missed confirmation. If the cloud and device copies have different changes, uploads pause. Keep a ZIP of the copy you want to set aside, then choose which library to continue with. **Disconnect** removes the saved code and stops automatic backup on this device. The cloud copy remains. Keep an independent ZIP in a safe location such as Proton Drive in case you lose access to the code.
+On a new phone, connect using the same recovery file and choose **Terugzetten uit cloud**. The app validates the downloaded records and images before replacing the local library. Preserve local changes in a ZIP first. Restore also enables automatic backup on that phone. Use one primary device at a time. The app can verify and resume an upload after a missed confirmation. If the cloud and device copies have different changes, uploads pause. Keep a ZIP of the copy you want to set aside, then choose which library to continue with. **Ontkoppelen** removes the saved code and stops automatic backup on this device. The cloud copy remains. Keep an independent ZIP in a safe location such as Proton Drive in case you lose access to the code.
 
 ### Cloud storage maintenance
 
@@ -193,7 +205,7 @@ Run `node scripts/cloud-e2e.mjs` after building the app and storage Worker and r
 
 ## Backup and restore
 
-**Create a backup**: Settings → Backup and restore → **Download backup**. On phones that support it, **Save to Files…** opens the share sheet so you can save to iCloud Drive or Google Drive. The date of the last successful backup is shown. A monthly reminder appears in the library (you can turn it off).
+**Create a backup**: Instellingen → Back-up maken en terugzetten → **Back-up downloaden**. On phones that support it, **Bewaren in Bestanden…** opens the share sheet so you can save to iCloud Drive or Google Drive. The date of the last successful backup is shown. A monthly reminder appears in the library (you can turn it off).
 
 **File format** (`recipe-library-backup-YYYY-MM-DD.zip`):
 
@@ -206,7 +218,7 @@ images/<sha256>.webp|jpg|png
 - Image files are named after the SHA-256 of their contents. Identical images are stored once, and their integrity is checked on import.
 - Included settings: theme, view, sort and reminder preference. Device-specific values (such as the last backup date) and unsaved editing drafts are not included.
 
-**Restore**: Settings → **Restore from file**. The whole file is validated first (ZIP structure, format version, every record, every image checksum). If anything is wrong, nothing is changed and you see what failed. Then choose:
+**Restore**: Instellingen → **Terugzetten uit bestand**. The whole file is validated first (ZIP structure, format version, every record, every image checksum). If anything is wrong, nothing is changed and you see what failed. Then choose:
 
 - **Merge with existing data** (default). Adds what is missing and never deletes anything. If the same recipe exists on both sides, you choose: keep the most recently edited version, keep this device's version, or keep both (the backup's version is added as a copy). Identical recipes, including the same recipe stored under a different id, are skipped.
 - **Replace all data**. Wipes this device's data and restores the backup exactly. You must type `REPLACE` to confirm.
@@ -215,7 +227,7 @@ Both run inside a single IndexedDB transaction: a failure part-way rolls everyth
 
 ## How data is stored
 
-The library has no fixed recipe count limit. **Settings → Storage on this device** shows browser storage usage and quota when available. It estimates the space for 1,000 similar recipes using the latest 100 recipes or the entire library if smaller. The estimate counts UTF-8 JSON and distinct cover image sizes. Compression, indexes, caches and available device space can affect actual storage use.
+The library has no fixed recipe count limit. **Instellingen → Opslag op dit apparaat** shows browser storage usage and quota when available. It estimates the space for 1,000 similar recipes using the latest 100 recipes or the entire library if smaller. The estimate counts UTF-8 JSON and distinct cover image sizes. Compression, indexes, caches and available device space can affect actual storage use.
 
 | Table | Contents |
 | --- | --- |

@@ -21,59 +21,77 @@
 }
 
 :root {
-  --c-canvas: #f8f7f4;
+  --c-canvas: #fffaf4;
   --c-surface: #ffffff;
-  --c-surface-2: #eef0ea;
-  --c-sidebar: #f1f2ed;
-  --c-border: #e2e5de;
-  --c-control: #879287;
-  --c-ink: #242824;
-  --c-ink-2: #4f594f;
-  --c-ink-3: #626d63;
-  --c-accent: #4d6c58;
-  --c-accent-hover: #405d4a;
+  --c-surface-2: #f8eee3;
+  --c-sidebar: #fdf3e8;
+  --c-border: #eee0d1;
+  --c-control: #9a8573;
+  --c-ink: #2a1d16;
+  --c-ink-2: #5c4a3f;
+  --c-ink-3: #75614f;
+  --c-accent: #b83a14;
+  --c-accent-hover: #992e0e;
   --c-accent-ink: #ffffff;
-  --c-accent-soft: #e5ebe4;
-  --c-danger: #a44231;
-  --c-danger-soft: #f6e5e0;
-  --c-warn: #775520;
-  --c-warn-soft: #f4ecd8;
-  --c-tile-1: #eeebe1;
-  --c-tile-2: #e0e9e1;
-  --c-tile-3: #f0e2d9;
-  --c-tile-4: #e1e9e9;
-  --c-tile-5: #eee8d8;
+  --c-accent-soft: #ffe6d8;
+  --c-danger: #b01041;
+  --c-danger-soft: #fde4ea;
+  --c-warn: #7a5200;
+  --c-warn-soft: #fdeec8;
+  --c-success: #2f6b3c;
+  --c-success-soft: #e3f1e0;
+  --c-tile-1: #ffd9b8;
+  --c-tile-1-ink: #8a3d0b;
+  --c-tile-2: #cfe8c4;
+  --c-tile-2-ink: #2c5e2a;
+  --c-tile-3: #ffcfc4;
+  --c-tile-3-ink: #992c1c;
+  --c-tile-4: #c6e4e6;
+  --c-tile-4-ink: #17565d;
+  --c-tile-5: #ffe59e;
+  --c-tile-5-ink: #735000;
+  --c-tile-6: #e6d3f2;
+  --c-tile-6-ink: #5c3580;
   --app-gutter: 1.25rem;
   --sidebar-width: 13.25rem;
   --nav-height: 4.65rem;
-  --surface-shadow: 0 1px 2px rgb(34 44 34 / 0.045), 0 4px 16px -12px rgb(34 44 34 / 0.22);
-  --overlay-shadow: 0 18px 60px -22px rgb(24 37 25 / 0.4);
+  --surface-shadow: 0 1px 2px rgb(74 42 20 / 0.06), 0 8px 22px -14px rgb(74 42 20 / 0.32);
+  --overlay-shadow: 0 18px 60px -22px rgb(60 32 14 / 0.45);
   color-scheme: light;
 }
 
 .dark {
-  --c-canvas: #171a18;
-  --c-surface: #222622;
-  --c-surface-2: #292f2a;
-  --c-sidebar: #1d221e;
-  --c-border: #343b35;
-  --c-control: #818d83;
-  --c-ink: #f0f1ed;
-  --c-ink-2: #c3ccc4;
-  --c-ink-3: #a5ada5;
-  --c-accent: #9bb6a0;
-  --c-accent-hover: #b0c9b5;
-  --c-accent-ink: #1c2720;
-  --c-accent-soft: #303e33;
-  --c-danger: #efa38f;
-  --c-danger-soft: #3a2825;
-  --c-warn: #e7c98c;
-  --c-warn-soft: #392f1f;
-  --c-tile-1: #38372e;
-  --c-tile-2: #313e34;
-  --c-tile-3: #40332d;
-  --c-tile-4: #303c3c;
-  --c-tile-5: #3b392b;
+  --c-canvas: #1b1613;
+  --c-surface: #28201b;
+  --c-surface-2: #342a23;
+  --c-sidebar: #211a16;
+  --c-border: #43362d;
+  --c-control: #a08c7c;
+  --c-ink: #faf1e8;
+  --c-ink-2: #d9c8b9;
+  --c-ink-3: #b7a392;
+  --c-accent: #ff9a6e;
+  --c-accent-hover: #ffb08c;
+  --c-accent-ink: #36130a;
+  --c-accent-soft: #4b2a1c;
+  --c-danger: #ff9cb0;
+  --c-danger-soft: #48212b;
+  --c-warn: #f2cd82;
+  --c-warn-soft: #41321a;
+  --c-success: #9ed3a4;
+  --c-success-soft: #24382a;
+  --c-tile-1: #5a341b;
+  --c-tile-1-ink: #ffc79c;
+  --c-tile-2: #2e4a2c;
+  --c-tile-2-ink: #b5deaa;
+  --c-tile-3: #5c2c24;
+  --c-tile-3-ink: #ffb8a9;
+  --c-tile-4: #21474b;
+  --c-tile-4-ink: #a6dbe0;
+  --c-tile-5: #54431a;
+  --c-tile-5-ink: #f7d987;
+  --c-tile-6: #443056;
+  --c-tile-6-ink: #dcc0f0;
   --surface-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
   --overlay-shadow: 0 18px 60px -20px rgb(0 0 0 / 0.8);
   color-scheme: dark;
@@ -108,11 +126,20 @@
   --color-danger-soft: var(--c-danger-soft);
   --color-warn: var(--c-warn);
   --color-warn-soft: var(--c-warn-soft);
+  --color-success: var(--c-success);
+  --color-success-soft: var(--c-success-soft);
   --color-tile-1: var(--c-tile-1);
+  --color-tile-1-ink: var(--c-tile-1-ink);
   --color-tile-2: var(--c-tile-2);
+  --color-tile-2-ink: var(--c-tile-2-ink);
   --color-tile-3: var(--c-tile-3);
+  --color-tile-3-ink: var(--c-tile-3-ink);
   --color-tile-4: var(--c-tile-4);
+  --color-tile-4-ink: var(--c-tile-4-ink);
   --color-tile-5: var(--c-tile-5);
+  --color-tile-5-ink: var(--c-tile-5-ink);
+  --color-tile-6: var(--c-tile-6);
+  --color-tile-6-ink: var(--c-tile-6-ink);
   --animate-fade-in: fade-in 160ms ease-out;
   --animate-slide-up: slide-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
@@ -150,7 +177,7 @@
     background: var(--c-accent-soft);
   }
   dialog::backdrop {
-    background: rgb(16 24 19 / 0.5);
+    background: rgb(36 22 13 / 0.55);
     backdrop-filter: blur(3px);
   }
   @media (prefers-reduced-motion: reduce) {
@@ -173,7 +200,7 @@
     @apply rounded-2xl bg-surface shadow-soft;
   }
   .page-title {
-    @apply text-[clamp(2rem,4vw,3rem)] leading-[1.09] font-extrabold tracking-[-0.06em] text-balance;
+    @apply text-[clamp(1.9rem,4vw,2.9rem)] leading-[1.12] font-extrabold tracking-[-0.035em] text-balance;
     overflow-wrap: anywhere;
   }
   .section-title {

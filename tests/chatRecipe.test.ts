@@ -38,9 +38,9 @@ Wil je dat ik het recept aanpas?`;
 
   it('rejects link-only shares, empty answers and oversized links', () => {
     expect(isSharedLink('My chat\nhttps://chatgpt.com/share/example')).toBe(true);
-    expect(() => parseSharedRecipe('https://chatgpt.com/share/example')).toThrow(/conversation link/);
-    expect(() => parseSharedRecipe('Just a title')).toThrow(/ingredients or steps/);
-    expect(() => parseSharedRecipe('a'.repeat(24001))).toThrow(/24,000/);
+    expect(() => parseSharedRecipe('https://chatgpt.com/share/example')).toThrow(/link naar een gesprek/);
+    expect(() => parseSharedRecipe('Just a title')).toThrow(/ingrediënten of stappen/);
+    expect(() => parseSharedRecipe('a'.repeat(24001))).toThrow(/24\.000/);
   });
 });
 

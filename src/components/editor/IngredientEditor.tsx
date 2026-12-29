@@ -64,7 +64,7 @@ function QuantityField({
           onChange(parsed);
         }}
       />
-      {invalid && <span className="mt-1 block text-[12px] text-danger">Use a number such as 2, 1.5 or ½</span>}
+      {invalid && <span className="mt-1 block text-[12px] text-danger">Gebruik een getal zoals 2, 1,5 of ½</span>}
     </label>
   );
 }
@@ -121,8 +121,8 @@ function IngredientRow({
           className="field h-11 flex-1"
           value={text}
           autoFocus={autoFocus}
-          placeholder="e.g. 200 g flour, sifted"
-          aria-label="Ingredient"
+          placeholder="bijv. 200 g bloem, gezeefd"
+          aria-label="Ingrediënt"
           onChange={(e) => setText(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {
@@ -135,13 +135,13 @@ function IngredientRow({
         {ingredient.warning && !expanded && (
           <span className="text-warn" title={ingredient.warning}>
             <AlertTriangle className="size-4" aria-hidden />
-            <span className="sr-only">Needs review</span>
+            <span className="sr-only">Controleren</span>
           </span>
         )}
-        <IconButton label={expanded ? 'Hide details' : 'Edit details'} size="sm" onClick={onToggleExpanded} aria-expanded={expanded}>
+        <IconButton label={expanded ? 'Details verbergen' : 'Details bewerken'} size="sm" onClick={onToggleExpanded} aria-expanded={expanded}>
           <ChevronDown className={cx('size-4 transition-transform', expanded && 'rotate-180')} />
         </IconButton>
-        <IconButton label="Remove ingredient" size="sm" onClick={onRemove}>
+        <IconButton label="Ingrediënt verwijderen" size="sm" onClick={onRemove}>
           <X className="size-4" />
         </IconButton>
       </div>
@@ -152,43 +152,43 @@ function IngredientRow({
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span className="flex-1">{ingredient.warning}</span>
               <button type="button" className="font-semibold underline-offset-2 hover:underline" onClick={() => onChange({ ...ingredient, warning: null })}>
-                Mark as checked
+                Klopt zo
               </button>
             </div>
           )}
           {showOriginal && (
             <p className="text-[13px] text-ink-3">
-              Original: <span className="text-ink-2">{ingredient.originalText}</span>
+              Origineel: <span className="text-ink-2">{ingredient.originalText}</span>
             </p>
           )}
           <div className="grid grid-cols-3 gap-2">
-            <QuantityField label="Amount" value={ingredient.quantity} language={language} onChange={(quantity) => onChange({ ...ingredient, quantity, quantityMax: quantity === null ? null : ingredient.quantityMax })} />
-            <QuantityField label="Up to" value={ingredient.quantityMax} language={language} onChange={(quantityMax) => onChange({ ...ingredient, quantityMax: quantityMax !== null && ingredient.quantity !== null && quantityMax > ingredient.quantity ? quantityMax : null })} />
+            <QuantityField label="Hoeveelheid" value={ingredient.quantity} language={language} onChange={(quantity) => onChange({ ...ingredient, quantity, quantityMax: quantity === null ? null : ingredient.quantityMax })} />
+            <QuantityField label="Tot" value={ingredient.quantityMax} language={language} onChange={(quantityMax) => onChange({ ...ingredient, quantityMax: quantityMax !== null && ingredient.quantity !== null && quantityMax > ingredient.quantity ? quantityMax : null })} />
             <label className="block">
-              <span className="label">Unit</span>
+              <span className="label">Eenheid</span>
               <input className="field h-10" value={ingredient.unit ?? ''} onChange={(e) => onChange({ ...ingredient, unit: e.target.value.trim() ? e.target.value : null })} />
             </label>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="label">Name</span>
+              <span className="label">Naam</span>
               <input className="field h-10" value={ingredient.name} onChange={(e) => onChange({ ...ingredient, name: e.target.value })} />
             </label>
             <label className="block">
-              <span className="label">Note</span>
-              <input className="field h-10" value={ingredient.note ?? ''} placeholder="finely chopped" onChange={(e) => onChange({ ...ingredient, note: e.target.value.trim() ? e.target.value : null })} />
+              <span className="label">Toelichting</span>
+              <input className="field h-10" value={ingredient.note ?? ''} placeholder="fijngehakt" onChange={(e) => onChange({ ...ingredient, note: e.target.value.trim() ? e.target.value : null })} />
             </label>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="inline-flex cursor-pointer items-center gap-2 text-[14px]">
               <input type="checkbox" className="size-4 accent-[var(--c-accent)]" checked={ingredient.scalable} onChange={(e) => onChange({ ...ingredient, scalable: e.target.checked })} />
-              Scale with servings
+              Meerekenen met personen
             </label>
             <div className="flex gap-1">
-              <IconButton label="Move up" size="sm" variant="secondary" disabled={!canMoveUp} onClick={() => onMove(-1)}>
+              <IconButton label="Omhoog" size="sm" variant="secondary" disabled={!canMoveUp} onClick={() => onMove(-1)}>
                 <ArrowUp className="size-4" />
               </IconButton>
-              <IconButton label="Move down" size="sm" variant="secondary" disabled={!canMoveDown} onClick={() => onMove(1)}>
+              <IconButton label="Omlaag" size="sm" variant="secondary" disabled={!canMoveDown} onClick={() => onMove(1)}>
                 <ArrowDown className="size-4" />
               </IconButton>
             </div>
@@ -243,19 +243,19 @@ export function IngredientGroupsEditor({
             <div className="mb-2 flex items-center gap-1">
               <input
                 className="field h-10 flex-1 font-semibold"
-                placeholder={gi === 0 ? 'Heading (optional)' : 'Group name, e.g. Sauce'}
-                aria-label="Group name"
+                placeholder={gi === 0 ? 'Kopje (optioneel)' : 'Naam van de groep, bijv. Saus'}
+                aria-label="Naam van de groep"
                 value={group.name ?? ''}
                 onChange={(e) => updateGroup(gi, { ...group, name: e.target.value || null })}
               />
-              <IconButton label="Move group up" size="sm" disabled={gi === 0} onClick={() => {
+              <IconButton label="Groep omhoog" size="sm" disabled={gi === 0} onClick={() => {
                 const next = [...groups];
                 [next[gi - 1], next[gi]] = [next[gi], next[gi - 1]];
                 onChange(next);
               }}>
                 <ArrowUp className="size-4" />
               </IconButton>
-              <IconButton label="Move group down" size="sm" disabled={gi === groups.length - 1} onClick={() => {
+              <IconButton label="Groep omlaag" size="sm" disabled={gi === groups.length - 1} onClick={() => {
                 const next = [...groups];
                 [next[gi + 1], next[gi]] = [next[gi], next[gi + 1]];
                 onChange(next);
@@ -263,7 +263,7 @@ export function IngredientGroupsEditor({
                 <ArrowDown className="size-4" />
               </IconButton>
               <IconButton
-                label="Remove group"
+                label="Groep verwijderen"
                 size="sm"
                 disabled={groups.length === 1}
                 onClick={() => {
@@ -313,7 +313,7 @@ export function IngredientGroupsEditor({
               updateGroup(gi, { ...group, ingredients: [...group.ingredients, ing] });
             }}
           >
-            Add ingredient
+            Ingrediënt toevoegen
           </Button>
         </div>
       ))}
@@ -327,7 +327,7 @@ export function IngredientGroupsEditor({
           onChange([...groups, { id: createId(), name: '', ingredients: [ing] }]);
         }}
       >
-        Add ingredient group
+        Groep toevoegen
       </Button>
     </div>
   );

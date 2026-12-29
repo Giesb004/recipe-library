@@ -58,9 +58,9 @@ function Section({ id, title, icon, children }: { id?: string; title: string; ic
 }
 
 const SETTINGS_GROUPS = {
-  preferences: 'Preferences',
-  data: 'Data and storage',
-  recipes: 'Import and categories',
+  preferences: 'Voorkeuren',
+  data: 'Gegevens en opslag',
+  recipes: 'Importeren en categorieën',
   app: 'App',
 } as const;
 
@@ -87,44 +87,44 @@ function StorageSection() {
   useEffect(refresh, [refresh]);
   const pct = info?.usage !== null && info?.quota ? (info.usage as number) / info.quota : null;
   return (
-    <Section id="storage" title="Storage on this device" icon={<HardDrive className="size-5" />}>
+    <Section id="storage" title="Opslag op dit apparaat" icon={<HardDrive className="size-5" />}>
       {library && (
         <div className="space-y-1">
-          <p className="text-[15px] font-medium">{library.count.toLocaleString()} saved {library.count === 1 ? 'recipe' : 'recipes'}</p>
+          <p className="text-[15px] font-medium">{library.count.toLocaleString('nl-NL')} {library.count === 1 ? 'recept' : 'recepten'} opgeslagen</p>
           {library.estimate && (
             <p className="text-[14px] text-ink-2">
-              1,000 similar recipes would take about <strong>{formatBytes(library.estimate.perThousand)}</strong>
+              1.000 vergelijkbare recepten nemen ongeveer <strong>{formatBytes(library.estimate.perThousand)}</strong>
               {library.estimate.textPerThousand !== library.estimate.perThousand && (
-                <> ({formatBytes(library.estimate.textPerThousand)} without cover photos)</>
-              )}. Based on {library.sampleCount === 1 ? 'one recipe' : 'your latest ' + library.sampleCount + ' recipes'}, excluding database overhead.
+                <> ({formatBytes(library.estimate.textPerThousand)} zonder foto’s)</>
+              )} in. Berekend op basis van {library.sampleCount === 1 ? 'één recept' : 'je laatste ' + library.sampleCount + ' recepten'}, zonder extra ruimte voor de database.
             </p>
           )}
-          <p className="text-[13px] text-ink-3">No fixed recipe limit. Available space depends on your browser and device.</p>
+          <p className="text-[13px] text-ink-3">Er is geen vast maximum. De ruimte hangt af van je browser en apparaat.</p>
         </div>
       )}
       {info && !info.supported ? (
-        <p className="text-[14px] text-ink-2">This browser does not report storage details.</p>
+        <p className="text-[14px] text-ink-2">Deze browser geeft geen informatie over de opslag.</p>
       ) : (
         <>
           <div>
             <div className="mb-1.5 flex justify-between text-[14px]">
-              <span className="text-ink-2">Browser storage used</span>
+              <span className="text-ink-2">Gebruikte browseropslag</span>
               <span className="font-medium tabular-nums">
                 {formatBytes(info?.usage ?? null)}
-                {info?.quota ? <span className="text-ink-3"> of {formatBytes(info.quota)}</span> : null}
+                {info?.quota ? <span className="text-ink-3"> van {formatBytes(info.quota)}</span> : null}
               </span>
             </div>
-            {pct !== null && <ProgressBar value={pct} label="Storage used" />}
+            {pct !== null && <ProgressBar value={pct} label="Gebruikte opslag" />}
           </div>
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-[15px]">Persistent storage</p>
+              <p className="text-[15px]">Blijvende opslag</p>
               <p className="text-[13px] text-ink-3">
                 {info?.persisted === true
-                  ? 'Granted: the browser will not clear this data on its own when space runs low.'
+                  ? 'Aan: de browser wist deze gegevens niet vanzelf als de ruimte opraakt.'
                   : info?.persisted === false
-                    ? 'Not granted: the browser may clear data when the device runs low on space.'
-                    : 'Unknown in this browser.'}
+                    ? 'Uit: de browser kan gegevens wissen als de ruimte opraakt.'
+                    : 'Onbekend in deze browser.'}
               </p>
             </div>
             {info?.persisted === false && (
@@ -132,20 +132,20 @@ function StorageSection() {
                 size="sm"
                 onClick={() =>
                   void requestPersistentStorage().then((ok) => {
-                    toast(ok ? 'Persistent storage granted' : 'The browser did not grant persistent storage. Installing the app can help.', ok ? 'success' : 'info');
+                    toast(ok ? 'Blijvende opslag staat aan' : 'De browser staat blijvende opslag niet toe. De app installeren kan helpen.', ok ? 'success' : 'info');
                     refresh();
                   })
                 }
               >
-                Request
+                Aanzetten
               </Button>
             )}
-            {info?.persisted === true && <ShieldCheck className="size-6 shrink-0 text-accent" aria-label="Granted" />}
+            {info?.persisted === true && <ShieldCheck className="size-6 shrink-0 text-accent" aria-label="Aan" />}
           </div>
         </>
       )}
       <Notice tone="info" icon={<Info className="size-5" aria-hidden />}>
-        Clearing site data or losing your phone removes the local library. Keep a separate ZIP backup even when cloud backup is on.
+        Als je sitegegevens wist of je telefoon kwijtraakt, ben je de recepten op dit apparaat kwijt. Bewaar ook een ZIP-back-up als cloudback-up aanstaat.
       </Notice>
     </Section>
   );
@@ -164,11 +164,11 @@ function RestoreDialog({ backup, onClose }: { backup: ValidatedBackup | null; on
   const run = async () => {
     if (mode === 'replace') {
       const ok = await confirm({
-        title: 'Replace all data?',
-        message: `All ${existingCount ?? 0} recipes, plans and shopping items on this device will be replaced by the contents of the backup. This cannot be undone.`,
-        confirmLabel: 'Replace everything',
+        title: 'Alle gegevens vervangen?',
+        message: `Alle recepten (${existingCount ?? 0}), planning en boodschappen op dit apparaat worden vervangen door de back-up. Dit kun je niet ongedaan maken.`,
+        confirmLabel: 'Alles vervangen',
         danger: true,
-        requireText: 'REPLACE',
+        requireText: 'VERVANG',
       });
       if (!ok) return;
     }
@@ -176,15 +176,15 @@ function RestoreDialog({ backup, onClose }: { backup: ValidatedBackup | null; on
     try {
       const summary: RestoreSummary = mode === 'replace' ? await restoreReplace(backup) : await restoreMerge(backup, policy);
       const parts = [
-        `${summary.recipesAdded} added`,
-        summary.recipesUpdated ? `${summary.recipesUpdated} updated` : '',
-        summary.recipesCopied ? `${summary.recipesCopied} kept as copies` : '',
-        summary.recipesSkipped ? `${summary.recipesSkipped} skipped` : '',
+        `${summary.recipesAdded} toegevoegd`,
+        summary.recipesUpdated ? `${summary.recipesUpdated} bijgewerkt` : '',
+        summary.recipesCopied ? `${summary.recipesCopied} als kopie bewaard` : '',
+        summary.recipesSkipped ? `${summary.recipesSkipped} overgeslagen` : '',
       ].filter(Boolean);
-      toast(`Backup restored: ${parts.join(', ')}.`);
+      toast(`Back-up teruggezet: ${parts.join(', ')}.`);
       onClose();
     } catch (err) {
-      toast(toUserMessage(err, 'The backup could not be restored. Nothing was changed.'), 'error');
+      toast(toUserMessage(err, 'De back-up kon niet worden teruggezet. Er is niets gewijzigd.'), 'error');
     } finally {
       setBusy(false);
     }
@@ -194,23 +194,23 @@ function RestoreDialog({ backup, onClose }: { backup: ValidatedBackup | null; on
     <Dialog
       open
       onClose={onClose}
-      title="Restore backup"
+      title="Back-up terugzetten"
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={busy}>
-            Cancel
+            Annuleren
           </Button>
           <Button variant={mode === 'replace' ? 'danger' : 'primary'} loading={busy} onClick={() => void run()}>
-            {mode === 'replace' ? 'Replace data' : 'Merge backup'}
+            {mode === 'replace' ? 'Gegevens vervangen' : 'Back-up samenvoegen'}
           </Button>
         </>
       }
     >
       <div className="space-y-4 text-[15px]">
         <div className="rounded-xl bg-surface-2 px-4 py-3">
-          <p className="font-medium">Backup from {new Date(backup.manifest.createdAt).toLocaleString()}</p>
+          <p className="font-medium">Back-up van {new Date(backup.manifest.createdAt).toLocaleString('nl-NL')}</p>
           <p className="text-[14px] text-ink-2">
-            {c.recipes.length} recipes · {c.images.length} images · {c.mealPlan.length} planned dinners · {c.shoppingItems.length} shopping items
+            Recepten: {c.recipes.length} · Foto’s: {c.images.length} · Gepland: {c.mealPlan.length} · Boodschappen: {c.shoppingItems.length}
           </p>
         </div>
         {backup.warnings.length > 0 && (
@@ -223,31 +223,31 @@ function RestoreDialog({ backup, onClose }: { backup: ValidatedBackup | null; on
           </Notice>
         )}
         <fieldset className="space-y-2">
-          <legend className="label">How should the backup be restored?</legend>
+          <legend className="label">Hoe wil je de back-up terugzetten?</legend>
           <label className="flex cursor-pointer gap-3 rounded-xl border border-line p-3 has-[:checked]:border-accent">
             <input type="radio" name="restore-mode" className="mt-1 accent-[var(--c-accent)]" checked={mode === 'merge'} onChange={() => setMode('merge')} />
             <span>
-              <span className="block font-medium">Merge with existing data</span>
-              <span className="block text-[14px] text-ink-2">Adds what is missing. Nothing on this device is deleted.</span>
+              <span className="block font-medium">Samenvoegen met wat er al staat</span>
+              <span className="block text-[14px] text-ink-2">Voegt toe wat ontbreekt. Er wordt niets verwijderd.</span>
             </span>
           </label>
           <label className="flex cursor-pointer gap-3 rounded-xl border border-line p-3 has-[:checked]:border-danger">
             <input type="radio" name="restore-mode" className="mt-1 accent-[var(--c-danger)]" checked={mode === 'replace'} onChange={() => setMode('replace')} />
             <span>
-              <span className="block font-medium">Replace all data</span>
-              <span className="block text-[14px] text-ink-2">Deletes everything on this device and restores the backup exactly.</span>
+              <span className="block font-medium">Alles vervangen</span>
+              <span className="block text-[14px] text-ink-2">Verwijdert alles op dit apparaat en zet de back-up exact terug.</span>
             </span>
           </label>
         </fieldset>
         {mode === 'merge' && (
           <label className="block">
-            <span className="label">When a recipe exists on both</span>
+            <span className="label">Als een recept op beide plekken staat</span>
             <select className="field h-11" value={policy} onChange={(e) => setPolicy(e.target.value as ConflictPolicy)}>
-              <option value="keep-newer">Keep the most recently edited version</option>
-              <option value="keep-existing">Keep the version on this device</option>
-              <option value="keep-both">Keep both (the backup version as a copy)</option>
+              <option value="keep-newer">Bewaar de laatst bewerkte versie</option>
+              <option value="keep-existing">Bewaar de versie op dit apparaat</option>
+              <option value="keep-both">Bewaar allebei (de back-up als kopie)</option>
             </select>
-            <span className="mt-1 block text-[13px] text-ink-3">Recipes that are identical are skipped automatically.</span>
+            <span className="mt-1 block text-[13px] text-ink-3">Recepten die gelijk zijn, worden overgeslagen.</span>
           </label>
         )}
       </div>
@@ -271,7 +271,7 @@ function BackupSection() {
       if (share) {
         const file = new File([blob], fileName, { type: 'application/zip' });
         try {
-          await navigator.share({ files: [file], title: 'Recipe Library backup' });
+          await navigator.share({ files: [file], title: 'Back-up van Receptenboek' });
         } catch (err) {
           if (err instanceof DOMException && err.name === 'AbortError') return;
           throw err;
@@ -280,9 +280,9 @@ function BackupSection() {
         downloadBlob(blob, fileName);
       }
       await markBackupDone();
-      toast(`Backup created with ${recipeCount} recipe${recipeCount === 1 ? '' : 's'}.`);
+      toast(`Back-up gemaakt met ${recipeCount} ${recipeCount === 1 ? 'recept' : 'recepten'}.`);
     } catch (err) {
-      toast(toUserMessage(err, 'The backup could not be created. Try again.'), 'error');
+      toast(toUserMessage(err, 'De back-up kon niet worden gemaakt. Probeer het opnieuw.'), 'error');
     } finally {
       setBusy(null);
     }
@@ -295,38 +295,38 @@ function BackupSection() {
     try {
       setPending(await inspectBackupFile(file));
     } catch (err) {
-      toast(err instanceof BackupError ? err.message : toUserMessage(err, 'This file could not be read as a backup.'), 'error');
+      toast(err instanceof BackupError ? err.message : toUserMessage(err, 'Dit bestand kon niet als back-up worden gelezen.'), 'error');
     } finally {
       setBusy(null);
     }
   };
 
   return (
-    <Section id="backup" title="Backup and restore" icon={<CloudDownload className="size-5" />}>
+    <Section id="backup" title="Back-up maken en terugzetten" icon={<CloudDownload className="size-5" />}>
       <p className="text-[14px] text-ink-2">
-        A backup is a single ZIP file with all recipes, images, plans, shopping lists and cooking progress. Save it to cloud storage or your computer.
+        Een back-up is één ZIP-bestand met al je recepten, foto’s, planning, boodschappen en kookvoortgang. Bewaar het in de cloud of op je computer.
       </p>
       <p className="text-[14px]">
-        Last backup:{' '}
-        <strong className="font-medium">{lastBackupAt ? new Date(lastBackupAt).toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' }) : 'never'}</strong>
+        Laatste back-up:{' '}
+        <strong className="font-medium">{lastBackupAt ? new Date(lastBackupAt).toLocaleString('nl-NL', { dateStyle: 'long', timeStyle: 'short' }) : 'nog nooit'}</strong>
       </p>
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" icon={<Download className="size-5" />} loading={busy === 'export'} disabled={busy !== null} onClick={() => void doExport(false)}>
-          Download backup
+          Back-up downloaden
         </Button>
         {canShareFiles && (
           <Button icon={<Share className="size-5" />} loading={busy === 'share'} disabled={busy !== null} onClick={() => void doExport(true)}>
-            Save to Files…
+            Bewaren in Bestanden…
           </Button>
         )}
         <Button icon={<CloudUpload className="size-5" />} loading={busy === 'import'} disabled={busy !== null} onClick={() => fileRef.current?.click()}>
-          Restore from file
+          Terugzetten uit bestand
         </Button>
-        <input ref={fileRef} type="file" accept=".zip,application/zip" aria-label="Backup ZIP file" className="sr-only" tabIndex={-1} onChange={(e) => void onFile(e.target.files?.[0])} />
+        <input ref={fileRef} type="file" accept=".zip,application/zip" aria-label="ZIP-bestand met back-up" className="sr-only" tabIndex={-1} onChange={(e) => void onFile(e.target.files?.[0])} />
       </div>
       <Toggle
-        label="Monthly backup reminder"
-        description="Show a reminder when your last backup is more than a month old."
+        label="Maandelijkse herinnering"
+        description="Laat het weten als je laatste back-up meer dan een maand oud is."
         checked={reminder === 'monthly'}
         onChange={(v) => void setReminder(v ? 'monthly' : 'off')}
       />
@@ -344,15 +344,15 @@ function OcrSection() {
   useEffect(refresh, [refresh]);
 
   return (
-    <Section id="ocr" title="Offline text recognition" icon={<ScanText className="size-5" />}>
+    <Section id="ocr" title="Offline tekstherkenning" icon={<ScanText className="size-5" />}>
       <p className="text-[14px] text-ink-2">
-        Reading screenshots needs a one-time download of about 10 MB (recognition engine plus Dutch and English language data). After that it works without internet.
+        Om tekst uit foto’s te lezen is één keer een download van ongeveer 10 MB nodig (Nederlands en Engels). Daarna werkt het zonder internet.
       </p>
       <p className="text-[14px]">
         Status:{' '}
-        <strong className="font-medium">{ready === null ? 'Checking…' : ready ? 'Available offline' : 'Not downloaded yet'}</strong>
+        <strong className="font-medium">{ready === null ? 'Controleren…' : ready ? 'Offline beschikbaar' : 'Nog niet gedownload'}</strong>
       </p>
-      {progress !== null && <ProgressBar value={progress} label="Download progress" />}
+      {progress !== null && <ProgressBar value={progress} label="Voortgang van de download" />}
       <div className="flex flex-wrap gap-2">
         {!ready && (
           <Button
@@ -363,7 +363,7 @@ function OcrSection() {
             onClick={() => {
               setProgress(0);
               downloadOcrAssets(['nld', 'eng'], (done, total) => setProgress(done / total))
-                .then(() => toast('Text recognition is now available offline.'))
+                .then(() => toast('Tekstherkenning werkt nu ook offline.'))
                 .catch((err: unknown) => toast(toUserMessage(err), 'error'))
                 .finally(() => {
                   setProgress(null);
@@ -371,7 +371,7 @@ function OcrSection() {
                 });
             }}
           >
-            {online ? 'Download for offline use' : 'Connect to download'}
+            {online ? 'Downloaden voor offline gebruik' : 'Maak verbinding om te downloaden'}
           </Button>
         )}
         {ready && (
@@ -380,7 +380,7 @@ function OcrSection() {
             icon={<Trash2 className="size-5" />}
             onClick={() => void removeOcrAssets().then(refresh)}
           >
-            Remove offline files
+            Offline bestanden verwijderen
           </Button>
         )}
       </div>
@@ -394,25 +394,25 @@ function CategoriesSection() {
   const { toast, confirm } = useFeedback();
   if (!categories) return null;
   return (
-    <Section id="categories" title="Categories" icon={<Pencil className="size-5" />}>
+    <Section id="categories" title="Categorieën" icon={<Pencil className="size-5" />}>
       {categories.length === 0 ? (
-        <p className="text-[14px] text-ink-2">No categories yet. Add them while editing a recipe.</p>
+        <p className="text-[14px] text-ink-2">Nog geen categorieën. Voeg ze toe bij het bewerken van een recept.</p>
       ) : (
         <ul className="-my-1 divide-y divide-line/70">
           {categories.map((c) => (
             <li key={c.name} className="flex items-center gap-2 py-1.5">
               <span className="flex-1 text-[15px]">{c.name}</span>
-              <IconButton label={`Rename ${c.name}`} size="sm" onClick={() => setRenaming({ from: c.name, to: c.name })}>
+              <IconButton label={`${c.name} hernoemen`} size="sm" onClick={() => setRenaming({ from: c.name, to: c.name })}>
                 <Pencil className="size-4" />
               </IconButton>
               <IconButton
-                label={`Delete ${c.name}`}
+                label={`${c.name} verwijderen`}
                 size="sm"
                 onClick={async () => {
                   const ok = await confirm({
-                    title: 'Delete category?',
-                    message: `“${c.name}” will be removed from all recipes. The recipes themselves are kept.`,
-                    confirmLabel: 'Delete',
+                    title: 'Categorie verwijderen?',
+                    message: `“${c.name}” wordt bij alle recepten weggehaald. De recepten zelf blijven bewaard.`,
+                    confirmLabel: 'Verwijderen',
                     danger: true,
                   });
                   if (ok) await deleteCategory(c.name).catch((err: unknown) => toast(toUserMessage(err), 'error'));
@@ -427,11 +427,11 @@ function CategoriesSection() {
       <Dialog
         open={renaming !== null}
         onClose={() => setRenaming(null)}
-        title="Rename category"
+        title="Categorie hernoemen"
         footer={
           <>
             <Button variant="ghost" onClick={() => setRenaming(null)}>
-              Cancel
+              Annuleren
             </Button>
             <Button
               variant="primary"
@@ -443,14 +443,14 @@ function CategoriesSection() {
                   .catch((err: unknown) => toast(toUserMessage(err), 'error'));
               }}
             >
-              Rename
+              Hernoemen
             </Button>
           </>
         }
       >
         <input
           className="field"
-          aria-label="Category name"
+          aria-label="Naam van de categorie"
           value={renaming?.to ?? ''}
           onChange={(e) => setRenaming((r) => (r ? { ...r, to: e.target.value } : r))}
         />
@@ -463,42 +463,42 @@ function InstallSection() {
   const { canPrompt, prompt, installed } = useInstallPrompt();
   const platform = detectPlatform();
   return (
-    <Section id="install" title="Install the app" icon={<Smartphone className="size-5" />}>
+    <Section id="install" title="App installeren" icon={<Smartphone className="size-5" />}>
       {installed ? (
-        <p className="text-[14px] text-ink-2">You are using the installed app.</p>
+        <p className="text-[14px] text-ink-2">Je gebruikt de geïnstalleerde app.</p>
       ) : (
         <>
           {canPrompt && (
             <Button variant="primary" icon={<Download className="size-5" />} onClick={() => void prompt()}>
-              Install Recipe Library
+              Receptenboek installeren
             </Button>
           )}
           {platform === 'ios' && (
             <ol className="list-decimal space-y-1 pl-5 text-[14px] text-ink-2">
-              <li>Open this page in Safari.</li>
+              <li>Open deze pagina in Safari.</li>
               <li>
-                Tap the <strong className="text-ink">Share</strong> button.
+                Tik op de knop <strong className="text-ink">Deel</strong>.
               </li>
               <li>
-                Choose <strong className="text-ink">Add to Home Screen</strong>, then <strong className="text-ink">Add</strong>.
+                Kies <strong className="text-ink">Zet op beginscherm</strong> en daarna <strong className="text-ink">Voeg toe</strong>.
               </li>
             </ol>
           )}
           {platform === 'android' && !canPrompt && (
             <ol className="list-decimal space-y-1 pl-5 text-[14px] text-ink-2">
-              <li>Open this page in Chrome.</li>
+              <li>Open deze pagina in Chrome.</li>
               <li>
-                Tap the <strong className="text-ink">⋮</strong> menu.
+                Tik op het menu <strong className="text-ink">⋮</strong>.
               </li>
               <li>
-                Choose <strong className="text-ink">Install app</strong> or <strong className="text-ink">Add to Home screen</strong>.
+                Kies <strong className="text-ink">App installeren</strong> of <strong className="text-ink">Toevoegen aan startscherm</strong>.
               </li>
             </ol>
           )}
           {platform === 'desktop' && !canPrompt && (
-            <p className="text-[14px] text-ink-2">In Chrome or Edge, use the install icon in the address bar. In Safari on macOS, choose File → Add to Dock.</p>
+            <p className="text-[14px] text-ink-2">Gebruik in Chrome of Edge het installatie-icoon in de adresbalk. Kies in Safari op de Mac Archief → Voeg toe aan Dock.</p>
           )}
-          <p className="text-[13px] text-ink-3">Installing gives a full-screen app, works offline and makes it less likely the browser clears your data.</p>
+          <p className="text-[13px] text-ink-3">Een geïnstalleerde app vult het hele scherm, werkt offline en verkleint de kans dat de browser je gegevens wist.</p>
         </>
       )}
     </Section>
@@ -508,18 +508,18 @@ function InstallSection() {
 function ResetSection() {
   const { confirm, toast } = useFeedback();
   return (
-    <Section id="reset" title="Reset application data" icon={<TriangleAlert className="size-5" />}>
-      <p className="text-[14px] text-ink-2">Deletes all data on this device and disconnects cloud backup. The cloud copy is kept. Save your recovery code and a ZIP first.</p>
+    <Section id="reset" title="Alles wissen" icon={<TriangleAlert className="size-5" />}>
+      <p className="text-[14px] text-ink-2">Verwijdert alles op dit apparaat en ontkoppelt de cloudback-up. De cloudkopie blijft bestaan. Bewaar eerst je herstelcode en een ZIP.</p>
       <Button
         variant="danger"
         icon={<Trash2 className="size-5" />}
         onClick={async () => {
           const ok = await confirm({
-            title: 'Delete all data?',
-            message: 'Everything stored by this app on this device will be deleted. This cannot be undone.',
-            confirmLabel: 'Delete everything',
+            title: 'Alle gegevens verwijderen?',
+            message: 'Alles wat deze app op dit apparaat bewaart, wordt verwijderd. Dit kun je niet ongedaan maken.',
+            confirmLabel: 'Alles verwijderen',
             danger: true,
-            requireText: 'DELETE',
+            requireText: 'WISSEN',
           });
           if (!ok) return;
           try {
@@ -531,7 +531,7 @@ function ResetSection() {
             } catch {
               // ignore
             }
-            toast('All data has been deleted.');
+            toast('Alle gegevens zijn verwijderd.');
             window.location.hash = '#/';
             window.location.reload();
           } catch (err) {
@@ -539,7 +539,7 @@ function ResetSection() {
           }
         }}
       >
-        Reset all data
+        Alle gegevens wissen
       </Button>
     </Section>
   );
@@ -557,9 +557,9 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <PageHeader title="Settings" />
+      <PageHeader title="Instellingen" />
       <div className="grid items-start gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] xl:gap-9">
-        <nav className="sticky top-6 hidden lg:block" aria-label="Settings sections">
+        <nav className="sticky top-6 hidden lg:block" aria-label="Onderdelen van instellingen">
           <ul className="space-y-1">
             {Object.entries(SETTINGS_GROUPS).map(([id, title]) => (
               <li key={id}>
@@ -578,23 +578,23 @@ export function SettingsPage() {
 
         <div className="min-w-0 space-y-7 sm:space-y-9">
           <SettingsGroup id="preferences">
-            <Section title="Appearance" icon={<Sun className="size-5" />}>
+            <Section title="Weergave" icon={<Sun className="size-5" />}>
               <Segmented<ThemePreference>
-                label="Theme"
+                label="Thema"
                 value={theme}
                 onChange={setTheme}
                 className="w-full max-w-83 [&>button]:flex-1"
                 options={[
-                  { value: 'system', label: 'System', icon: <Monitor className="size-4" aria-hidden /> },
-                  { value: 'light', label: 'Light', icon: <Sun className="size-4" aria-hidden /> },
-                  { value: 'dark', label: 'Dark', icon: <Moon className="size-4" aria-hidden /> },
+                  { value: 'system', label: 'Systeem', icon: <Monitor className="size-4" aria-hidden /> },
+                  { value: 'light', label: 'Licht', icon: <Sun className="size-4" aria-hidden /> },
+                  { value: 'dark', label: 'Donker', icon: <Moon className="size-4" aria-hidden /> },
                 ]}
               />
             </Section>
           </SettingsGroup>
 
           <SettingsGroup id="data">
-            <Section id="cloud" title="Cloud backup" icon={<CloudUpload className="size-5" />}>
+            <Section id="cloud" title="Cloudback-up" icon={<CloudUpload className="size-5" />}>
               <CloudSettings />
             </Section>
             <BackupSection />
@@ -603,13 +603,13 @@ export function SettingsPage() {
 
           <SettingsGroup id="recipes">
             <OcrSection />
-            <Section title="AI import" icon={<ShieldCheck className="size-5" />}>
+            <Section title="Importeren met AI" icon={<ShieldCheck className="size-5" />}>
               <p className="text-[14px] text-ink-2">
-                Read with AI sends selected recipe text or photos to Cloudflare for recognition. The private import code is excluded from backups.
+                Lezen met AI stuurt de gekozen tekst of foto’s naar Cloudflare. Je persoonlijke importcode komt niet in back-ups.
               </p>
               {aiCode && (
-                <Button onClick={() => void setAiCode('').then(() => toast('Import code removed.')).catch(() => toast('Could not remove the code.', 'error'))}>
-                  Forget import code
+                <Button onClick={() => void setAiCode('').then(() => toast('Importcode verwijderd.')).catch(() => toast('De code kon niet worden verwijderd.', 'error'))}>
+                  Importcode vergeten
                 </Button>
               )}
             </Section>
@@ -618,12 +618,12 @@ export function SettingsPage() {
 
           <SettingsGroup id="app">
             <InstallSection />
-            <Section title="About" icon={<Info className="size-5" />}>
+            <Section title="Over deze app" icon={<Info className="size-5" />}>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[14px]">
-                <dt className="text-ink-3">Version</dt>
+                <dt className="text-ink-3">Versie</dt>
                 <dd>{__APP_VERSION__}</dd>
-                <dt className="text-ink-3">Data</dt>
-                <dd>Recipes are stored on this device. Cloud backup and AI import are optional.</dd>
+                <dt className="text-ink-3">Gegevens</dt>
+                <dd>Je recepten staan op dit apparaat. Cloudback-up en importeren met AI zijn optioneel.</dd>
               </dl>
             </Section>
             <ResetSection />

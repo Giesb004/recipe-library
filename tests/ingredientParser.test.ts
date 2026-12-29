@@ -52,7 +52,7 @@ describe('parseIngredient – Dutch', () => {
     const i = parseIngredient('1.500 g bloem');
     expect(i.quantity).toBe(1500);
     expect(i.unit).toBe('g');
-    expect(i.warning).toMatch(/separator/);
+    expect(i.warning).toMatch(/scheidingsteken/);
   });
 });
 
@@ -79,7 +79,7 @@ describe('parseIngredient – English', () => {
   it('does not convert ambiguous pints and flags them', () => {
     const i = parseIngredient('1 pint stock');
     expect(i).toMatchObject({ quantity: 1, unit: 'pint', name: 'stock' });
-    expect(i.warning).toMatch(/pints differ/);
+    expect(i.warning).toMatch(/pint verschillen/);
   });
 
   it('never converts volume to weight', () => {
@@ -97,7 +97,7 @@ describe('parseIngredient – English', () => {
   });
 
   it('flags numbers it cannot place', () => {
-    expect(parseIngredient('salt 2 pinches').warning).toMatch(/number/);
+    expect(parseIngredient('salt 2 pinches').warning).toMatch(/getal/);
   });
 });
 

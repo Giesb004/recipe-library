@@ -63,7 +63,7 @@ it('round trips a library without drafts, settings, or credentials in either exp
 });
 
 it('blocks an empty first upload and a stale writer', async () => {
-  await expect(upload()).rejects.toThrow(/no saved data/);
+  await expect(upload()).rejects.toThrow(/geen opgeslagen gegevens/);
   expect(fetch).not.toHaveBeenCalled();
   await saveRecipe(parseRecipeText('Pasta\nIngredients\n1 kg pasta').recipe);
   await upload();
@@ -74,7 +74,7 @@ it('blocks an empty first upload and a stale writer', async () => {
   expect(head).toBe(saved);
   await setSetting(CLOUD_SETTING, firstDevice);
   await db.recipes.clear();
-  await expect(uploadLibrary(code, await account(), noop)).rejects.toThrow(/empty/);
+  await expect(uploadLibrary(code, await account(), noop)).rejects.toThrow(/leeg/);
 });
 
 it('recovers a committed upload after a connection loss and then uploads newer local edits', async () => {
@@ -142,7 +142,7 @@ it('protects a local edit made while restoring', async () => {
   await upload();
   const before = await snapshot();
   await saveRecipe({ ...recipe, title: 'New local edit' });
-  await expect(restoreCloud(code, head!, before, await account(), noop)).rejects.toThrow(/changed while connecting/);
+  await expect(restoreCloud(code, head!, before, await account(), noop)).rejects.toThrow(/veranderde tijdens het verbinden/);
   expect((await db.recipes.get(recipe.id))?.title).toBe('New local edit');
 });
 

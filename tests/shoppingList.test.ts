@@ -31,7 +31,7 @@ describe('shoppingLinesForRecipe', () => {
 
 describe('formatShoppingListText', () => {
   const groups: ShoppingGroup[] = [
-    { id: 'g2', recipeId: null, title: 'Extra items', subtitle: null, sourceKey: null, manual: true, order: 1, createdAt: 0 },
+    { id: 'g2', recipeId: null, title: 'Extra boodschappen', subtitle: null, sourceKey: null, manual: true, order: 1, createdAt: 0 },
     { id: 'g1', recipeId: 'r', title: 'Pasta', subtitle: '8 servings', sourceKey: 'x', manual: false, order: 0, createdAt: 0 },
   ];
   const items: ShoppingItem[] = [
@@ -42,7 +42,7 @@ describe('formatShoppingListText', () => {
 
   it('groups by recipe in order', () => {
     expect(formatShoppingListText(groups, items)).toBe(
-      'Shopping list\n\nPasta (8 servings)\n☑ 800 g spaghetti\n☐ zout\n\nExtra items\n☐ Koffie',
+      'Boodschappenlijst\n\nPasta (8 servings)\n☑ 800 g spaghetti\n☐ zout\n\nExtra boodschappen\n☐ Koffie',
     );
   });
 

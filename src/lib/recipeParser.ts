@@ -441,20 +441,20 @@ export function parseRecipeText(raw: string): ParseResult {
 
   if (meta.totalTime === null && meta.unlabeledTime !== null) {
     meta.totalTime = meta.unlabeledTime;
-    warnings.push('A time was found without a label; it was used as the total time. Please check it.');
+    warnings.push('Er stond een tijd zonder uitleg; die is gebruikt als totale tijd. Controleer of dat klopt.');
   }
 
-  if (!title) warnings.push('No title could be found. Please enter one.');
+  if (!title) warnings.push('Er is geen titel gevonden. Vul er zelf een in.');
   if (meta.servings === null) {
-    warnings.push('The number of servings was not found. Set it to enable the serving calculator.');
+    warnings.push('Het aantal personen is niet gevonden. Vul het in om hoeveelheden te kunnen omrekenen.');
   } else if (meta.servingsRange) {
-    warnings.push(`The servings were given as a range; ${meta.servings} was used. Please check it.`);
+    warnings.push(`Er stond een bereik voor het aantal personen; ${meta.servings} is gebruikt. Controleer of dat klopt.`);
   }
   const ingredientCount = groups.reduce((n, g) => n + g.ingredients.length, 0);
-  if (ingredientCount === 0) warnings.push('No ingredients were recognised.');
-  if (steps.length === 0) warnings.push('No preparation steps were recognised.');
+  if (ingredientCount === 0) warnings.push('Er zijn geen ingrediënten herkend.');
+  if (steps.length === 0) warnings.push('Er zijn geen bereidingsstappen herkend.');
   const flagged = groups.flatMap((g) => g.ingredients).filter((i) => i.warning).length;
-  if (flagged > 0) warnings.push(`${flagged} ingredient line${flagged === 1 ? ' needs' : 's need'} review.`);
+  if (flagged > 0) warnings.push(`${flagged} ${flagged === 1 ? 'ingrediënt moet' : 'ingrediënten moeten'} worden gecontroleerd.`);
 
   const recipe: Recipe = {
     ...emptyRecipe(),

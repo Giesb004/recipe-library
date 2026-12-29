@@ -50,19 +50,19 @@ export const UNITS: readonly UnitDef[] = [
     id: 'pint',
     kind: 'volume',
     aliases: ['pint', 'pints', 'pt', 'pt.'],
-    ambiguity: 'US and UK pints differ (473 ml vs 568 ml). Check the original and set the amount in ml.',
+    ambiguity: 'Een Amerikaanse en een Britse pint verschillen (473 ml en 568 ml). Kijk in het origineel en vul de hoeveelheid in ml in.',
   },
   {
     id: 'quart',
     kind: 'volume',
     aliases: ['quart', 'quarts', 'qt', 'qt.'],
-    ambiguity: 'US and UK quarts differ (946 ml vs 1137 ml). Check the original and set the amount in ml.',
+    ambiguity: 'Een Amerikaanse en een Britse quart verschillen (946 ml en 1137 ml). Kijk in het origineel en vul de hoeveelheid in ml in.',
   },
   {
     id: 'gallon',
     kind: 'volume',
     aliases: ['gallon', 'gallons', 'gal', 'gal.'],
-    ambiguity: 'US and UK gallons differ (3.79 l vs 4.55 l). Check the original and set the amount in litres.',
+    ambiguity: 'Een Amerikaanse en een Britse gallon verschillen (3,79 l en 4,55 l). Kijk in het origineel en vul de hoeveelheid in liters in.',
   },
   // Spoons are kept as practical kitchen units.
   {

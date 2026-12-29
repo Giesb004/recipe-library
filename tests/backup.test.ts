@@ -59,7 +59,7 @@ describe('backup validation', () => {
   });
 
   it('rejects zips that are not backups', async () => {
-    await expect(readBackupZip(zipSync({ 'a.txt': strToU8('x') }))).rejects.toThrow(/not a Recipe Library backup/);
+    await expect(readBackupZip(zipSync({ 'a.txt': strToU8('x') }))).rejects.toThrow(/geen back-up van Receptenboek/);
   });
 
   it('rejects newer format versions', async () => {
@@ -67,7 +67,7 @@ describe('backup validation', () => {
       'manifest.json': strToU8(JSON.stringify({ format: 'recipe-library-backup', formatVersion: 99 })),
       'data.json': strToU8('{}'),
     });
-    await expect(readBackupZip(zip)).rejects.toThrow(/newer version/);
+    await expect(readBackupZip(zip)).rejects.toThrow(/nieuwere versie/);
   });
 
   it('rejects damaged images', async () => {
@@ -75,7 +75,7 @@ describe('backup validation', () => {
     const files = unzipSync(createBackupZip(content, '1.0.0'));
     const imageName = Object.keys(files).find((f) => f.startsWith('images/')) as string;
     files[imageName] = new Uint8Array([9, 9, 9]);
-    await expect(readBackupZip(zipSync(files))).rejects.toThrow(/checksum/);
+    await expect(readBackupZip(zipSync(files))).rejects.toThrow(/controlesom/);
   });
 
   it('rejects invalid records', async () => {
@@ -84,7 +84,7 @@ describe('backup validation', () => {
     const data = JSON.parse(new TextDecoder().decode(files['data.json']));
     data.mealPlan[0].date = 'not a date';
     files['data.json'] = strToU8(JSON.stringify(data));
-    await expect(readBackupZip(zipSync(files))).rejects.toThrow(/week planner/);
+    await expect(readBackupZip(zipSync(files))).rejects.toThrow(/weekplanner/);
   });
 });
 

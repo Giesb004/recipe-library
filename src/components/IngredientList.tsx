@@ -17,7 +17,7 @@ export function IngredientList({
   large?: boolean;
 }) {
   const nonEmpty = recipe.ingredientGroups.filter((g) => g.ingredients.length > 0);
-  if (!nonEmpty.length) return <p className="text-[15px] text-ink-3">No ingredients yet.</p>;
+  if (!nonEmpty.length) return <p className="text-[15px] text-ink-3">Nog geen ingrediënten.</p>;
   return (
     <div className="space-y-5">
       {nonEmpty.map((group) => (
@@ -34,13 +34,13 @@ export function IngredientList({
                     <span>{d.name}</span>
                     {d.note && <span className="text-ink-3">, {d.note}</span>}
                     {!ing.scalable && factor !== 1 && ing.quantity !== null && (
-                      <span className="ml-1.5 text-[12px] text-ink-3">(not scaled)</span>
+                      <span className="ml-1.5 text-[12px] text-ink-3">(niet omgerekend)</span>
                     )}
                   </span>
                   {ing.warning && (
                     <span title={ing.warning} className="shrink-0 text-warn">
                       <AlertTriangle className="size-4" aria-hidden />
-                      <span className="sr-only">Needs review: {ing.warning}</span>
+                      <span className="sr-only">Controleren: {ing.warning}</span>
                     </span>
                   )}
                 </>

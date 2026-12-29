@@ -13,10 +13,10 @@ import { Button, Chip, EmptyState, IconButton, LoadingState, Notice, PageHeader 
 
 type SortKey = 'added' | 'edited' | 'alpha' | 'time';
 const SORTS: { value: SortKey; label: string }[] = [
-  { value: 'added', label: 'Recently added' },
-  { value: 'edited', label: 'Recently edited' },
+  { value: 'added', label: 'Laatst toegevoegd' },
+  { value: 'edited', label: 'Laatst bewerkt' },
   { value: 'alpha', label: 'A–Z' },
-  { value: 'time', label: 'Quickest first' },
+  { value: 'time', label: 'Snelste eerst' },
 ];
 
 function fold(s: string): string {
@@ -72,12 +72,12 @@ function BackupReminder({ recipes }: { recipes: Recipe[] }) {
               Later
             </Button>
             <Button size="sm" variant="primary" onClick={() => navigate('/settings?section=backup')}>
-              Back up
+              Back-up maken
             </Button>
           </div>
         }
       >
-        {lastBackupAt ? "It's been over a month since your last backup." : "You haven't made a backup yet."}
+        {lastBackupAt ? 'Je laatste back-up is meer dan een maand oud.' : 'Je hebt nog geen back-up gemaakt.'}
       </Notice>
     </div>
   );
@@ -129,15 +129,8 @@ export function RecipesPage() {
   return (
     <div>
       <PageHeader
-        title="Recipes"
-        subtitle={recipes.length ? recipes.length + (recipes.length === 1 ? ' recipe in your library' : ' recipes in your library') : undefined}
-        actions={
-          <div className="md:hidden">
-            <IconButton label="New recipe" variant="soft" onClick={() => navigate('/import')}>
-              <Plus className="size-5" />
-            </IconButton>
-          </div>
-        }
+        title="Recepten"
+        subtitle={recipes.length ? recipes.length + (recipes.length === 1 ? ' recept in je receptenboek' : ' recepten in je receptenboek') : undefined}
       />
 
       <BackupReminder recipes={recipes} />
@@ -145,14 +138,14 @@ export function RecipesPage() {
       {recipes.length === 0 ? (
         <EmptyState
           icon={<BookOpen className="size-7" />}
-          title="Your recipe library is empty"
+          title="Je receptenboek is nog leeg"
           action={
             <Button variant="primary" icon={<Plus className="size-5" />} onClick={() => navigate('/import')}>
-              Add your first recipe
+              Voeg je eerste recept toe
             </Button>
           }
         >
-          Import a recipe from text or a photo, or write your own.
+          Plak een recept, maak er een foto van of schrijf het zelf.
         </EmptyState>
       ) : (
         <>
@@ -162,13 +155,13 @@ export function RecipesPage() {
               <input
                 type="search"
                 className="field h-12 border-transparent bg-surface shadow-soft pr-10 pl-11 [&::-webkit-search-cancel-button]:appearance-none"
-                placeholder="Search recipes…"
-                aria-label="Search recipes"
+                placeholder="Zoek recepten…"
+                aria-label="Zoek recepten"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
               />
               {query && (
-                <IconButton label="Clear search" size="sm" onClick={() => setQuery('')} className="absolute top-1/2 right-1 -translate-y-1/2">
+                <IconButton label="Zoekopdracht wissen" size="sm" onClick={() => setQuery('')} className="absolute top-1/2 right-1 -translate-y-1/2">
                   <X className="size-4" aria-hidden />
                 </IconButton>
               )}
@@ -180,32 +173,32 @@ export function RecipesPage() {
               aria-haspopup="dialog"
               onClick={() => setFiltersOpen(true)}
             >
-              Filters{(tag || sort !== 'added') && <span aria-label="Sort or tag filter active" className="size-1.5 rounded-full bg-accent" />}
+              Filters{(tag || sort !== 'added') && <span aria-label="Sortering of labelfilter actief" className="size-1.5 rounded-full bg-accent" />}
             </Button>
           </div>
 
           <div className="mt-3.5 flex flex-wrap items-center gap-2.5 sm:flex-nowrap sm:gap-4">
-            <div role="group" className="category-scroll -mx-0.5 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-0.5 py-1.5" aria-label="Recipe categories">
-              <Chip active={!category && !favoritesOnly && !tag} onClick={() => { setCategory(null); setFavoritesOnly(false); setTag(null); }}>All recipes</Chip>
+            <div role="group" className="category-scroll -mx-0.5 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-0.5 py-1.5" aria-label="Categorieën">
+              <Chip active={!category && !favoritesOnly && !tag} onClick={() => { setCategory(null); setFavoritesOnly(false); setTag(null); }}>Alles</Chip>
               <Chip active={favoritesOnly} onClick={() => setFavoritesOnly((value) => !value)}>
-                <Heart className={favoritesOnly ? 'size-3.5 fill-current' : 'size-3.5'} aria-hidden /> Favourites
+                <Heart className={favoritesOnly ? 'size-3.5 fill-current' : 'size-3.5'} aria-hidden /> Favorieten
               </Chip>
               {allCategories.map((name) => (
                 <Chip key={name} active={category === name} onClick={() => setCategory(category === name ? null : name)}>{name}</Chip>
               ))}
             </div>
-            <div role="group" className="flex shrink-0 rounded-xl bg-surface-2 p-0.5" aria-label="Recipe layout">
-              <IconButton label="Grid view" size="sm" variant={view === 'grid' ? 'secondary' : 'ghost'} className="size-9 rounded-lg" aria-pressed={view === 'grid'} onClick={() => void setView('grid')}>
+            <div role="group" className="flex shrink-0 rounded-xl bg-surface-2 p-0.5" aria-label="Weergave">
+              <IconButton label="Rasterweergave" size="sm" variant={view === 'grid' ? 'secondary' : 'ghost'} className="size-9 rounded-lg" aria-pressed={view === 'grid'} onClick={() => void setView('grid')}>
                 <LayoutGrid className="size-[17px]" aria-hidden />
               </IconButton>
-              <IconButton label="List view" size="sm" variant={view === 'list' ? 'secondary' : 'ghost'} className="size-9 rounded-lg" aria-pressed={view === 'list'} onClick={() => void setView('list')}>
+              <IconButton label="Lijstweergave" size="sm" variant={view === 'list' ? 'secondary' : 'ghost'} className="size-9 rounded-lg" aria-pressed={view === 'list'} onClick={() => void setView('list')}>
                 <List className="size-[17px]" aria-hidden />
               </IconButton>
             </div>
           </div>
           {hasFilters && (
             <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink-3" aria-live="polite">
-              <span>{visible.length} {visible.length === 1 ? 'result' : 'results'}</span>
+              <span>{visible.length} {visible.length === 1 ? 'resultaat' : 'resultaten'}</span>
               {category && <Chip active onClick={() => setCategory(null)}>{category}<X className="size-3.5" aria-hidden /></Chip>}
               {tag && <Chip active onClick={() => setTag(null)}>#{tag}<X className="size-3.5" aria-hidden /></Chip>}
             </div>
@@ -213,16 +206,16 @@ export function RecipesPage() {
 
           {visible.length === 0 ? (
             <div className="mt-5">
-              <EmptyState icon={<Search className="size-7" />} title="No recipes found" action={hasFilters ? <Button onClick={reset}>Clear filters</Button> : undefined}>
-                Try another search term or remove a filter.
+              <EmptyState icon={<Search className="size-7" />} title="Geen recepten gevonden" action={hasFilters ? <Button onClick={reset}>Filters wissen</Button> : undefined}>
+                Probeer een andere zoekterm of haal een filter weg.
               </EmptyState>
             </div>
           ) : view === 'grid' ? (
-            <ul className="mt-5 grid grid-cols-2 gap-x-3.5 gap-y-7 sm:gap-x-5 sm:gap-y-9 lg:mt-6 lg:grid-cols-3 2xl:grid-cols-4" aria-label="Recipes">
+            <ul className="mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:mt-6 lg:grid-cols-3 2xl:grid-cols-4" aria-label="Recepten">
               {visible.map((recipe) => <li key={recipe.id} className="min-w-0"><RecipeCard recipe={recipe} /></li>)}
             </ul>
           ) : (
-            <ul className="mt-3 divide-y divide-line" aria-label="Recipes">
+            <ul className="mt-3 divide-y divide-line" aria-label="Recepten">
               {visible.map((recipe) => <li key={recipe.id}><RecipeRow recipe={recipe} /></li>)}
             </ul>
           )}
@@ -232,25 +225,25 @@ export function RecipesPage() {
       <Dialog
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
-        title="Sort and filter"
+        title="Sorteren en filteren"
         footer={
           <>
-            <Button variant="ghost" onClick={() => { reset(); void setSort('added'); }}>Reset</Button>
-            <Button variant="primary" onClick={() => setFiltersOpen(false)}>Show recipes</Button>
+            <Button variant="ghost" onClick={() => { reset(); void setSort('added'); }}>Herstellen</Button>
+            <Button variant="primary" onClick={() => setFiltersOpen(false)}>Recepten tonen</Button>
           </>
         }
       >
         <label className="block">
-          <span className="label">Sort by</span>
+          <span className="label">Sorteren op</span>
           <select className="field" value={sort} onChange={(event) => void setSort(event.target.value as SortKey)}>
             {SORTS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
         </label>
         {allTags.length > 0 && (
           <fieldset className="mt-5">
-            <legend className="label">Tags</legend>
+            <legend className="label">Labels</legend>
             <div className="flex flex-wrap gap-2">
-              <Chip active={!tag} onClick={() => setTag(null)}>All tags</Chip>
+              <Chip active={!tag} onClick={() => setTag(null)}>Alle labels</Chip>
               {allTags.map((name) => <Chip key={name} active={tag === name} onClick={() => setTag(tag === name ? null : name)}>#{name}</Chip>)}
             </div>
           </fieldset>

@@ -1,6 +1,10 @@
-import { BookOpen, Clock, Heart, Users } from 'lucide-react';
+import {
+  Beef, CakeSlice, Carrot, Clock, Cookie, CookingPot, Croissant, CupSoda, Dessert, Drumstick, EggFried, Fish, Hamburger, Heart,
+  IceCreamBowl, Pizza, Salad, Sandwich, Shrimp, Soup, Users, Utensils, Wheat, type LucideIcon,
+} from 'lucide-react';
 import type { Recipe } from '../types';
 import { setFavorite } from '../db/repo';
+import { dishKind, type DishKind } from '../lib/dishKind';
 import { formatDuration } from '../lib/duration';
 import { toUserMessage } from '../lib/errors';
 import { recipeTotalTime } from '../lib/recipeModel';
@@ -9,36 +13,53 @@ import { Link } from '../lib/router';
 import { useFeedback } from './feedback';
 import { IconButton, cx } from './ui';
 
-const TILES = ['bg-tile-1', 'bg-tile-2', 'bg-tile-3', 'bg-tile-4', 'bg-tile-5'];
+const TILES: Record<DishKind, [LucideIcon, string]> = {
+  soup: [Soup, 'bg-tile-1 text-tile-1-ink'],
+  pizza: [Pizza, 'bg-tile-3 text-tile-3-ink'],
+  salad: [Salad, 'bg-tile-2 text-tile-2-ink'],
+  burger: [Hamburger, 'bg-tile-5 text-tile-5-ink'],
+  sandwich: [Sandwich, 'bg-tile-5 text-tile-5-ink'],
+  pancake: [Dessert, 'bg-tile-5 text-tile-5-ink'],
+  cake: [CakeSlice, 'bg-tile-6 text-tile-6-ink'],
+  cookie: [Cookie, 'bg-tile-1 text-tile-1-ink'],
+  bread: [Croissant, 'bg-tile-1 text-tile-1-ink'],
+  dessert: [IceCreamBowl, 'bg-tile-6 text-tile-6-ink'],
+  drink: [CupSoda, 'bg-tile-4 text-tile-4-ink'],
+  pasta: [Wheat, 'bg-tile-3 text-tile-3-ink'],
+  curry: [CookingPot, 'bg-tile-1 text-tile-1-ink'],
+  oven: [CookingPot, 'bg-tile-2 text-tile-2-ink'],
+  shrimp: [Shrimp, 'bg-tile-4 text-tile-4-ink'],
+  fish: [Fish, 'bg-tile-4 text-tile-4-ink'],
+  chicken: [Drumstick, 'bg-tile-5 text-tile-5-ink'],
+  meat: [Beef, 'bg-tile-3 text-tile-3-ink'],
+  egg: [EggFried, 'bg-tile-5 text-tile-5-ink'],
+  vegetable: [Carrot, 'bg-tile-2 text-tile-2-ink'],
+  other: [Utensils, 'bg-tile-4 text-tile-4-ink'],
+};
 
-function tileClass(seed: string): string {
-  let hash = 0;
-  for (const character of seed) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
-  return TILES[hash % TILES.length];
+type CoverRecipe = Pick<Recipe, 'title' | 'categories' | 'tags'>;
+
+/** Colourful stand-in for recipes without a photo, with an icon that fits the dish. */
+export function RecipeCoverFallback({ recipe, className }: { recipe: CoverRecipe; className?: string }) {
+  const [Icon, color] = TILES[dishKind(recipe)];
+  return (
+    <div aria-hidden className={cx('relative grid place-items-center overflow-hidden', color, className)}>
+      <span className="absolute -top-1/4 -right-1/8 aspect-square w-3/5 rounded-full bg-current opacity-[0.07]" />
+      <span className="absolute -bottom-1/3 -left-1/8 aspect-square w-1/2 rounded-full bg-current opacity-[0.07]" />
+      <Icon strokeWidth={1.4} className="relative size-[42%] max-h-28 max-w-28" />
+    </div>
+  );
 }
 
-function initials(title: string): string {
-  const words = title.trim().split(/\s+/).filter((word) => /\p{L}/u.test(word));
-  if (!words.length) return '·';
-  return (words[0][0] + (words[1]?.[0] ?? '')).toUpperCase();
-}
-
-export function RecipeThumb({ recipe, className }: { recipe: Pick<Recipe, 'id' | 'title' | 'imageId'>; className?: string }) {
+export function RecipeThumb({ recipe, className }: { recipe: CoverRecipe & Pick<Recipe, 'imageId'>; className?: string }) {
   const url = useImageUrl(recipe.imageId);
   if (url) return <img src={url} alt="" className={cx('object-cover', className)} loading="lazy" decoding="async" />;
-  return (
-    <div aria-hidden className={cx('grid place-items-center font-extrabold text-ink-2', tileClass(recipe.id), className)}>
-      {initials(recipe.title)}
-    </div>
-  );
+  return <RecipeCoverFallback recipe={recipe} className={className} />;
 }
 
-export function RecipeCoverFallback({ recipe, className }: { recipe: Pick<Recipe, 'id'>; className?: string }) {
-  return (
-    <div aria-hidden className={cx('grid place-items-center text-ink-3', tileClass(recipe.id), className)}>
-      <BookOpen strokeWidth={1.15} className="size-[26%] max-h-18 max-w-18 opacity-65" />
-    </div>
-  );
+/** Language for hyphenation, so long Dutch compounds break at a syllable. */
+export function hyphenation(recipe: Pick<Recipe, 'language'>): string {
+  return recipe.language === 'en' ? 'en' : 'nl';
 }
 
 function MetaLine({ recipe }: { recipe: Recipe }) {
@@ -51,14 +72,14 @@ function MetaLine({ recipe }: { recipe: Recipe }) {
       {time !== null && (
         <span className="inline-flex items-center gap-1">
           <Clock className="size-3.5" aria-hidden />
-          <span className="sr-only">Total time </span>
+          <span className="sr-only">Totale tijd </span>
           {formatDuration(time)}
         </span>
       )}
       {recipe.servings && (
         <span className="inline-flex items-center gap-1">
           <Users className="size-3.5" aria-hidden />
-          {recipe.servings} <span className="sr-only">servings</span>
+          {recipe.servings} <span className="sr-only">personen</span>
         </span>
       )}
       {reference && <span className="max-w-full truncate">{reference}</span>}
@@ -68,10 +89,10 @@ function MetaLine({ recipe }: { recipe: Recipe }) {
 
 function FavoriteButton({ recipe, overlay = false }: { recipe: Recipe; overlay?: boolean }) {
   const { toast } = useFeedback();
-  const action = recipe.favorite ? 'Remove from favourites' : 'Add to favourites';
+  const action = recipe.favorite ? 'Uit favorieten halen' : 'Aan favorieten toevoegen';
   return (
     <IconButton
-      label={action + ': ' + (recipe.title || 'Untitled recipe')}
+      label={action + ': ' + (recipe.title || 'Naamloos recept')}
       size="sm"
       aria-pressed={recipe.favorite}
       className={cx(overlay && 'absolute top-2 right-2 bg-surface/95 text-ink shadow-soft hover:bg-surface sm:top-3 sm:right-3')}
@@ -85,16 +106,16 @@ function FavoriteButton({ recipe, overlay = false }: { recipe: Recipe; overlay?:
 export function RecipeCard({ recipe }: { recipe: Recipe }) {
   const url = useImageUrl(recipe.imageId);
   return (
-    <article className="relative min-w-0">
-      <Link to={'/recipe/' + recipe.id} className="group block rounded-2xl">
-        <div className="aspect-[5/4] overflow-hidden rounded-2xl bg-surface-2 sm:rounded-[1.25rem]">
+    <article className="relative h-full min-w-0">
+      <Link to={'/recipe/' + recipe.id} className="group card flex h-full flex-col overflow-hidden transition-shadow hover:shadow-overlay">
+        <div className="aspect-square overflow-hidden bg-surface-2 sm:aspect-[4/3]">
           {url ? (
-            <img src={url} alt="" loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.025]" />
+            <img src={url} alt="" loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
           ) : <RecipeCoverFallback recipe={recipe} className="size-full" />}
         </div>
-        <div className="px-0.5 pt-2.5 sm:pt-3">
-          <h2 className="line-clamp-2 text-[16px] leading-snug font-extrabold tracking-[-0.035em] [overflow-wrap:anywhere] group-hover:text-accent sm:text-[20px]">
-            {recipe.title || 'Untitled recipe'}
+        <div className="px-3 pt-2.5 pb-3 sm:px-4 sm:pt-3 sm:pb-4">
+          <h2 lang={hyphenation(recipe)} className="line-clamp-2 text-[15px] leading-snug font-extrabold tracking-[-0.02em] break-words hyphens-auto group-hover:text-accent sm:text-[18px]">
+            {recipe.title || 'Naamloos recept'}
           </h2>
           <MetaLine recipe={recipe} />
         </div>
@@ -111,7 +132,7 @@ export function RecipeRow({ recipe }: { recipe: Recipe }) {
         <RecipeThumb recipe={recipe} className="size-16 shrink-0 rounded-xl text-[18px] sm:size-[4.75rem]" />
         <div className="min-w-0 flex-1">
           <h2 className="line-clamp-2 text-[16px] leading-snug font-extrabold tracking-tight [overflow-wrap:anywhere] group-hover:text-accent sm:text-[18px]">
-            {recipe.title || 'Untitled recipe'}
+            {recipe.title || 'Naamloos recept'}
           </h2>
           <MetaLine recipe={recipe} />
         </div>

@@ -97,7 +97,7 @@ export function Chip({
 }) {
   const classes = cx(
     'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold transition-colors',
-    active ? 'bg-accent-soft text-accent' : 'bg-surface text-ink-2 ring-1 ring-inset ring-line hover:bg-surface-2',
+    active ? 'bg-accent text-accent-ink' : 'bg-surface text-ink-2 ring-1 ring-inset ring-line hover:bg-surface-2',
     className,
   );
   if (!onClick) return <span className={classes}>{children}</span>;
@@ -175,7 +175,7 @@ export function Notice({
     info: 'bg-surface-2 text-ink-2',
     warn: 'bg-warn-soft text-warn',
     danger: 'bg-danger-soft text-danger',
-    success: 'bg-accent-soft text-accent',
+    success: 'bg-success-soft text-success',
   };
   return (
     <div role={tone === 'danger' ? 'alert' : 'status'} className={cx('flex flex-wrap items-start gap-3 rounded-xl px-4 py-3 text-[14px] leading-relaxed', tones[tone])}>
@@ -276,7 +276,7 @@ export function CheckIndicator({ checked, className }: { checked: boolean; class
   );
 }
 
-export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+export function LoadingState({ label = 'Laden…' }: { label?: string }) {
   return (
     <div role="status" className="flex items-center justify-center gap-2.5 py-20 text-[14px] font-semibold text-ink-3">
       <Loader2 className="size-4 animate-spin text-accent" aria-hidden />
