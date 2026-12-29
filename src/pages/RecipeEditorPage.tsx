@@ -125,7 +125,7 @@ function CoverImageField({ recipe, onChange }: {
         )}
       </div>
       {searchOpen && (
-        <CoverSearchDialog title={title.trim().slice(0, 120)} onClose={() => setSearchOpen(false)} onSelect={(id, credit) => {
+        <CoverSearchDialog title={title} language={recipe.language} onClose={() => setSearchOpen(false)} onSelect={(id, credit) => {
           onChange(id, credit);
           setSearchOpen(false);
         }} />

@@ -222,6 +222,23 @@ try {
       ctx.fillRect(0, 0, 120, 80);
       return canvas.toDataURL().split(',')[1];
     });
+    // Without a Pexels key the Worker refuses, and the app falls back to Wikimedia Commons.
+    let pexels = false;
+    const pexelsRequests = [];
+    const photoFile = (id) => `https://images.pexels.com/photos/${id}/soep.png`;
+    await cover.route('https://images.pexels.com/**', (route) => route.fulfill({ contentType: 'image/png', body: Buffer.from(data, 'base64') }));
+    await cover.route('**/api/photos**', (route) => {
+      if (!pexels) return route.fulfill({ status: 503 });
+      const url = new URL(route.request().url());
+      pexelsRequests.push(url);
+      const headers = { 'Access-Control-Allow-Origin': '*' };
+      if (url.pathname.endsWith('/file')) return route.fulfill({ headers, contentType: 'image/png', body: Buffer.from(data, 'base64') });
+      const page = Number(url.searchParams.get('page'));
+      return route.fulfill({ headers, json: {
+        more: page === 1,
+        photos: [page * 10, page * 10 + 1].map((id) => ({ id, alt: 'Kom soep ' + id, artist: 'Fotograaf ' + id, page: `https://www.pexels.com/photo/soep-${id}/`, thumbnail: photoFile(id), image: photoFile(id) })),
+      } });
+    });
     await cover.route('https://commons.wikimedia.org/w/api.php?**', (route) => {
       const query = new URL(route.request().url()).searchParams.get('gsrsearch');
       requests.push(query);
@@ -260,8 +277,8 @@ try {
       assert(requests.length === 0, 'photo search waits for user action');
       await cover.getByRole('button', { name: 'Foto zoeken', exact: true }).click();
       await cover.getByText('Geen foto’s gevonden.', { exact: false }).waitFor();
-      assert(requests[0] === 'Tomatensoep filetype:bitmap', 'only recipe title in search');
-      await cover.getByLabel('Zoeken op Wikimedia Commons').fill('tomato soup');
+      assert(requests[0] === 'tomatensoep filetype:bitmap', 'only recipe title in search');
+      await cover.getByLabel('Zoek een foto').fill('tomato soup');
       await cover.getByRole('button', { name: 'Zoeken', exact: true }).click();
       const result = cover.getByRole('button', { name: 'Gebruik foto:  Tomato soup' });
       await result.waitFor();
@@ -285,6 +302,22 @@ try {
       await cover.getByRole('heading', { name: 'Tomatensoep' }).waitFor();
       assert(await cover.getByText(/Example Photographer/).count() === 0, 'credit removed with the photo');
 
+      // With Pexels: add a photo straight from the recipe page and load more results.
+      await mobile.setOffline(false);
+      pexels = true;
+      await cover.getByRole('button', { name: 'Foto toevoegen' }).click();
+      await cover.getByRole('button', { name: 'Gebruik foto: Kom soep 10' }).waitFor();
+      assert([...pexelsRequests[0].searchParams.keys()].join() === 'q,page,lang' && pexelsRequests[0].searchParams.get('q') === 'tomatensoep', 'only a short query is sent');
+      await cover.getByRole('button', { name: 'Meer foto’s' }).click();
+      await cover.getByRole('button', { name: 'Gebruik foto: Kom soep 21' }).waitFor();
+      assert(await cover.getByRole('list', { name: 'Gevonden foto’s' }).locator('> li').count() === 4, 'results are appended');
+      await cover.screenshot({ path: join(OUT, 'photo-search.png') });
+      await cover.getByRole('button', { name: 'Gebruik foto: Kom soep 21' }).click();
+      const photographer = cover.getByRole('link', { name: 'Foto van Fotograaf 21' });
+      await photographer.waitFor();
+      assert(await photographer.getAttribute('href') === 'https://www.pexels.com/photo/soep-21/', 'photographer credited');
+      await cover.screenshot({ path: join(OUT, 'photo-detail.png') });
+
       await cover.goto(APP + '#/');
       const list = cover.getByRole('list', { name: 'Recepten' });
       await cover.getByRole('button', { name: 'Aan favorieten toevoegen:  Tomatensoep' }).click();
@@ -295,7 +328,8 @@ try {
       await cover.getByRole('combobox', { name: 'Sorteren op' }).selectOption('alpha');
       await cover.getByRole('button', { name: 'Recepten tonen' }).click();
       await cover.reload();
-      assert(await cover.getByRole('button', { name: 'Lijstweergave' }).getAttribute('aria-pressed') === 'true', 'list view persisted');
+      // The saved view is read from IndexedDB after the first paint.
+      await cover.getByRole('button', { name: 'Lijstweergave', pressed: true }).waitFor();
       await cover.getByRole('button', { name: /Filters/ }).click();
       assert(await cover.getByRole('combobox', { name: 'Sorteren op' }).inputValue() === 'alpha', 'sort persisted');
     } finally {

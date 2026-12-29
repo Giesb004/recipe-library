@@ -20,6 +20,7 @@ import { normalizeRecipe } from '../lib/recipeModel';
 import { shoppingLinesForRecipe } from '../lib/shoppingList';
 import type {
   CookingProgress,
+  CoverCredit,
   Draft,
   MealPlanEntry,
   Recipe,
@@ -122,6 +123,13 @@ export async function saveRecipe(recipe: Recipe, draftKey?: string): Promise<Rec
 
 export async function setFavorite(id: string, favorite: boolean): Promise<void> {
   await db.recipes.update(id, { favorite, updatedAt: Date.now() });
+}
+
+/** Sets the photo of a saved recipe. A photo without credit is the user's own. */
+export async function setRecipePhoto(id: string, imageId: string, coverCredit?: CoverCredit): Promise<void> {
+  // Dexie removes a property that is set to undefined, so an old credit never stays behind.
+  await db.recipes.update(id, { imageId, coverCredit, updatedAt: Date.now() });
+  void cleanupOrphanImages().catch(() => undefined);
 }
 
 export async function setRecipeServings(id: string, servings: number): Promise<void> {

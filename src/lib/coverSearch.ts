@@ -1,4 +1,4 @@
-import { licenseLink, normalizeCoverCredit, wikiUrl } from './coverCredit';
+import { licenseLink, normalizeCoverCredit, trustedUrl } from './coverCredit';
 import { UserFacingError } from './errors';
 import { ACCEPTED_IMAGE_TYPES, validateImageFile } from './image';
 import type { CoverCredit } from '../types';
@@ -46,7 +46,7 @@ function matches(data: SearchResponse): CoverMatch[] {
       sourceUrl: photo.descriptionurl,
       license: text(meta.LicenseShortName?.value),
     });
-    const thumbnail = wikiUrl(photo.thumburl, IMAGE_HOSTS, '/wikipedia/commons/');
+    const thumbnail = trustedUrl(photo.thumburl, IMAGE_HOSTS, '/wikipedia/commons/');
     if (!credit || !thumbnail) continue;
     // Keep only licences whose label and actual licence page agree.
     const expected = new URL(licenseLink(credit.license)!);

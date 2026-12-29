@@ -44,9 +44,11 @@ The interface is in Dutch. Recipes can be in Dutch or English.
 
 ### Find a cover photo
 
-In **Recept controleren** or **Recept bewerken**, tap **Foto → Foto zoeken**. The app searches [Wikimedia Commons](https://commons.wikimedia.org/) using the title. Edit the search if needed. The search sends only that term and needs an internet connection. Photos with supported Creative Commons licences are available without an account or paid API.
+On a recipe, tap **Foto toevoegen** (or **⋯ → Andere foto kiezen**). While editing, tap **Foto zoeken**. The app shortens the title to a few words ("Romige pasta met zalm" becomes "pasta zalm") and searches [Pexels](https://www.pexels.com/) through the Worker. You can change the search, load more photos or pick your own photo. The search sends only that term and needs an internet connection.
 
-Select a photo to save a compressed copy alongside the recipe. It works offline and travels with cloud and ZIP backups. Its attribution links to the original and the licence.
+Until the Worker has a Pexels key, the app searches [Wikimedia Commons](https://commons.wikimedia.org/) instead. See [Photo search](#photo-search) for the setup.
+
+Select a photo to save a compressed copy alongside the recipe. It works offline and travels with cloud and ZIP backups. The recipe credits and links to the photographer or the original.
 
 ### Save a recipe from ChatGPT
 
@@ -159,6 +161,14 @@ The GitHub Pages deployment publishes only the front end. The independent Worker
 4. Verify that a POST to `/api/recognize` from the configured origin requires the code. Run the tests from the project root with `npm test` and `npm run e2e`. The latter mocks inference and can use a system Chromium via `CHROMIUM_PATH`.
 
 On [Workers Free](https://developers.cloudflare.com/workers-ai/platform/pricing/), the daily AI allowance is shared across the account. Above the free quota the request fails and local import remains available. Workers Paid has different billing rules.
+
+## Photo search
+
+The AI Worker also serves `GET /api/photos` (search) and `GET /api/photos/file` (download from `images.pexels.com` only). The Pexels key exists only as a Worker secret. Requests must come from the configured origin. They need no import code, so a rate limit of 40 requests per minute per Cloudflare location protects the free Pexels allowance (200 requests per hour and 20,000 per month by default).
+
+1. Request a free key at [pexels.com/api](https://www.pexels.com/api/).
+2. Add it as the secret `PEXELS_KEY` of the Worker `recipe-library-ai`.
+3. Deploy the Worker again, as described in [Worker maintenance](#worker-maintenance). This adds the `PHOTO_LIMIT` binding and the new routes.
 
 ## Installing the app
 

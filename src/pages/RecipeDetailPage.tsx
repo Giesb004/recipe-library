@@ -7,6 +7,7 @@ import {
   Clock,
   Copy,
   Heart,
+  ImagePlus,
   MoreHorizontal,
   Pencil,
   ShoppingBasket,
@@ -15,12 +16,14 @@ import {
 } from 'lucide-react';
 import { db } from '../db/db';
 import { CoverAttribution } from '../components/CoverAttribution';
+import { CoverSearchDialog } from '../components/CoverSearchDialog';
 import {
   addRecipesToShoppingList,
   addToPlan,
   deleteRecipe,
   duplicateRecipe,
   setFavorite,
+  setRecipePhoto,
   setRecipeServings,
 } from '../db/repo';
 import { Dialog } from '../components/Dialog';
@@ -152,6 +155,7 @@ export function RecipeDetailPage({ recipeId }: { recipeId: string }) {
   const { toast, confirm } = useFeedback();
   const [servings, setServings] = useState<number | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [tab, setTab] = useState<'ingredients' | 'steps'>('ingredients');
   const [checked, setChecked] = useState<Set<string>>(() => new Set());
@@ -244,12 +248,17 @@ export function RecipeDetailPage({ recipeId }: { recipeId: string }) {
         </div>
 
         <header className="grid items-center md:gap-6 lg:grid-cols-2 lg:gap-10">
-          <figure className="m-0 min-w-0">
+          <figure className="relative m-0 min-w-0">
             <div className="overflow-hidden bg-surface-2 md:rounded-3xl">
               {imageUrl ? (
                 <img src={imageUrl} alt="" fetchPriority="high" className="aspect-[5/4] max-h-[26rem] w-full object-cover md:aspect-[16/9] lg:aspect-[5/4] lg:max-h-none" />
               ) : <RecipeCoverFallback recipe={recipe} className="h-52 w-full md:h-64 lg:aspect-[5/4] lg:h-auto" />}
             </div>
+            {!recipe.imageId && (
+              <Button size="sm" className="absolute right-4 bottom-10 shadow-soft md:bottom-4" icon={<ImagePlus className="size-4" />} onClick={() => setPhotoOpen(true)}>
+                Foto toevoegen
+              </Button>
+            )}
           </figure>
 
           <div className="relative -mt-6 min-w-0 space-y-3.5 rounded-t-3xl bg-canvas px-(--app-gutter) pt-5 md:mt-0 md:space-y-5 md:rounded-none md:px-0 md:pt-0">
@@ -336,6 +345,16 @@ export function RecipeDetailPage({ recipeId }: { recipeId: string }) {
           <Link to={`/recipe/${recipe.id}/edit`} className="flex h-12 items-center gap-3 rounded-xl px-3 text-[16px] hover:bg-surface-2" onClick={() => setMenuOpen(false)}>
             <Pencil className="size-5 text-ink-3" aria-hidden /> Bewerken
           </Link>
+          <button
+            type="button"
+            className="flex h-12 items-center gap-3 rounded-xl px-3 text-left text-[16px] hover:bg-surface-2"
+            onClick={() => {
+              setMenuOpen(false);
+              setPhotoOpen(true);
+            }}
+          >
+            <ImagePlus className="size-5 text-ink-3" aria-hidden /> {recipe.imageId ? 'Andere foto kiezen' : 'Foto toevoegen'}
+          </button>
           <button type="button" className="flex h-12 items-center gap-3 rounded-xl px-3 text-left text-[16px] hover:bg-surface-2" onClick={() => void duplicate()}>
             <Copy className="size-5 text-ink-3" aria-hidden /> Kopie maken
           </button>
@@ -354,6 +373,19 @@ export function RecipeDetailPage({ recipeId }: { recipeId: string }) {
           </button>
         </div>
       </Dialog>
+      {photoOpen && (
+        <CoverSearchDialog
+          title={recipe.title}
+          language={recipe.language}
+          onClose={() => setPhotoOpen(false)}
+          onSelect={(imageId, credit) => {
+            setPhotoOpen(false);
+            setRecipePhoto(recipe.id, imageId, credit)
+              .then(() => toast('Foto opgeslagen'))
+              .catch((err: unknown) => toast(toUserMessage(err), 'error'));
+          }}
+        />
+      )}
       {planOpen && <PlanDialog recipe={recipe} servings={selected} onClose={() => setPlanOpen(false)} />}
     </article>
   );

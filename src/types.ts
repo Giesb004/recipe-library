@@ -58,7 +58,7 @@ export interface Recipe {
   notes: string;
   /** Reference to a row in the images table. */
   imageId: string | null;
-  /** Attribution for a cover selected from Wikimedia Commons. */
+  /** Attribution for a cover selected from Pexels or Wikimedia Commons. */
   coverCredit?: CoverCredit;
   categories: string[];
   tags: string[];

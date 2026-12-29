@@ -1,109 +1,157 @@
-import { Search } from 'lucide-react';
+import { ImagePlus, Loader2, Search } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { saveImage } from '../db/repo';
-import { downloadCover, searchCovers, type CoverMatch } from '../lib/coverSearch';
 import { toUserMessage } from '../lib/errors';
-import type { CoverCredit } from '../types';
+import { ACCEPT_ATTRIBUTE, validateImageFile } from '../lib/image';
+import { downloadPhoto, photoQuery, searchPhotos, type PhotoMatch, type PhotoPage } from '../lib/pexels';
+import type { CoverCredit, RecipeLanguage } from '../types';
 import { Dialog } from './Dialog';
 import { Button, Notice } from './ui';
 
-export function CoverSearchDialog({ title, onClose, onSelect }: {
+export function CoverSearchDialog({ title, language, onClose, onSelect }: {
   title: string;
+  language: RecipeLanguage | null;
   onClose: () => void;
-  onSelect: (imageId: string, credit: CoverCredit) => void;
+  /** Without a credit the photo is the user's own. */
+  onSelect: (imageId: string, credit?: CoverCredit) => void;
 }) {
-  const [query, setQuery] = useState(title.trim().slice(0, 120));
-  const [results, setResults] = useState<CoverMatch[] | null>(null);
+  const [query, setQuery] = useState(() => photoQuery(title));
+  const [results, setResults] = useState<(PhotoPage & { query: string; page: number }) | null>(null);
   const [searching, setSearching] = useState(false);
   const [selecting, setSelecting] = useState<string | null>(null);
   const [error, setError] = useState('');
   const request = useRef<AbortController | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const search = useCallback(async (term: string) => {
-    if (term.trim().length < 2) return;
+  const start = () => {
     request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
-    setResults(null);
+    request.current = new AbortController();
     setError('');
+    return request.current.signal;
+  };
+
+  const search = useCallback(async (term: string, page = 1) => {
+    const text = term.trim();
+    if (text.length < 2) return;
+    const signal = start();
+    if (page === 1) setResults(null);
     if (!navigator.onLine) {
       setError('Je bent offline. Maak verbinding met internet om foto’s te zoeken.');
       return;
     }
     setSearching(true);
     try {
-      const photos = await searchCovers(term, controller.signal);
-      if (!controller.signal.aborted) setResults(photos);
+      const found = await searchPhotos(text, page, language, signal);
+      if (signal.aborted) return;
+      setResults((previous) => {
+        const known = page > 1 && previous ? previous.photos : [];
+        const urls = new Set(known.map((photo) => photo.credit.sourceUrl));
+        return { ...found, photos: [...known, ...found.photos.filter((photo) => !urls.has(photo.credit.sourceUrl))], query: text, page };
+      });
     } catch (err) {
-      if (!controller.signal.aborted) setError(toUserMessage(err, 'Zoeken naar foto’s is niet gelukt. Controleer je verbinding en probeer het opnieuw.'));
+      if (!signal.aborted) setError(toUserMessage(err, 'Zoeken naar foto’s is niet gelukt. Controleer je verbinding en probeer het opnieuw.'));
     } finally {
-      if (!controller.signal.aborted) setSearching(false);
+      if (!signal.aborted) setSearching(false);
     }
-  }, []);
+  }, [language]);
 
   useEffect(() => {
-    const start = window.setTimeout(() => void search(title), 0);
+    const timer = window.setTimeout(() => void search(photoQuery(title)), 0);
     return () => {
-      window.clearTimeout(start);
+      window.clearTimeout(timer);
       request.current?.abort();
     };
   }, [search, title]);
 
-  const choose = async (photo: CoverMatch) => {
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
-    setError('');
-    setSelecting(photo.credit.sourceUrl);
+  const store = async (key: string, load: (signal: AbortSignal) => Promise<File>, credit?: CoverCredit) => {
+    const signal = start();
+    setSearching(false);
+    setSelecting(key);
     try {
-      const file = await downloadCover(photo, controller.signal);
-      const imageId = await saveImage(file);
-      if (!controller.signal.aborted) onSelect(imageId, photo.credit);
+      const imageId = await saveImage(await load(signal));
+      if (!signal.aborted) onSelect(imageId, credit);
     } catch (err) {
-      if (!controller.signal.aborted) setError(toUserMessage(err, 'Deze foto kon niet worden opgeslagen. Probeer een andere.'));
+      if (!signal.aborted) setError(toUserMessage(err, 'Deze foto kon niet worden opgeslagen. Probeer een andere.'));
     } finally {
-      if (!controller.signal.aborted) setSelecting(null);
+      if (!signal.aborted) setSelecting(null);
     }
+  };
+  const choose = (photo: PhotoMatch) => store(photo.credit.sourceUrl, (signal) => downloadPhoto(photo, signal), photo.credit);
+  const chooseOwn = (file: File | undefined) => {
+    if (fileRef.current) fileRef.current.value = '';
+    if (!file) return;
+    const problem = validateImageFile(file);
+    if (problem) setError(problem);
+    else void store('own', () => Promise.resolve(file));
   };
 
   return (
-    <Dialog open onClose={onClose} title="Foto zoeken" size="lg">
-      <form className="flex items-end gap-2" onSubmit={(event) => {
+    <Dialog open onClose={onClose} title="Foto kiezen" size="lg">
+      <form className="flex gap-2" onSubmit={(event) => {
         event.preventDefault();
         void search(query);
       }}>
-        <label className="block min-w-0 flex-1">
-          <span className="label">Zoeken op Wikimedia Commons</span>
-          <input className="field h-11" type="search" maxLength={120} value={query} onChange={(event) => setQuery(event.target.value)} />
-        </label>
-        <Button type="submit" icon={<Search className="size-4" />} loading={searching} disabled={query.trim().length < 2 || selecting !== null}>
+        <input className="field h-11 flex-1" type="search" aria-label="Zoek een foto" placeholder="Bijv. tomatensoep" maxLength={120} value={query} onChange={(event) => setQuery(event.target.value)} />
+        <Button type="submit" variant="primary" icon={<Search className="size-4" />} loading={searching && !results} disabled={query.trim().length < 2 || selecting !== null}>
           Zoeken
         </Button>
       </form>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3">
+        <input ref={fileRef} type="file" accept={ACCEPT_ATTRIBUTE} aria-label="Bestand met eigen foto" className="sr-only" tabIndex={-1} onChange={(event) => chooseOwn(event.target.files?.[0])} />
+        <Button size="sm" variant="ghost" className="-ml-3 text-accent" icon={<ImagePlus className="size-4" />} loading={selecting === 'own'} disabled={selecting !== null} onClick={() => fileRef.current?.click()}>
+          Eigen foto gebruiken
+        </Button>
+        {results && (
+          <p className="text-[13px] text-ink-3">
+            Foto’s van{' '}
+            <a className="font-bold underline underline-offset-2" target="_blank" rel="noreferrer" href={results.source === 'pexels' ? 'https://www.pexels.com' : 'https://commons.wikimedia.org'}>
+              {results.source === 'pexels' ? 'Pexels' : 'Wikimedia Commons'}
+            </a>
+          </p>
+        )}
+      </div>
       {error && <div className="mt-3"><Notice tone="warn">{error}</Notice></div>}
-      {results?.length === 0 && (
-        <p className="mt-3 text-[14px] text-ink-2">Geen foto’s gevonden. Probeer een kortere zoekterm of een Engelse naam, zoals “tomato soup”.</p>
+      {searching && !results && (
+        <div role="status" className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <span className="sr-only">Foto’s zoeken…</span>
+          {Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-square animate-pulse rounded-2xl bg-surface-2" />)}
+        </div>
       )}
-      {results && results.length > 0 && (
-        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {results.map((photo) => (
-            <li key={photo.credit.sourceUrl}>
-              <button
-                type="button"
-                aria-label={'Gebruik foto: ' + photo.credit.title}
-                className="block w-full overflow-hidden rounded-xl border border-line bg-surface-2 text-left transition hover:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
-                disabled={selecting !== null}
-                onClick={() => void choose(photo)}
-              >
-                <img src={photo.thumbnail} alt="" className="aspect-[4/3] w-full object-cover" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-                <span className="block truncate px-2.5 pt-2 text-[14px] font-medium" title={photo.credit.title}>{photo.credit.title}</span>
-                <span className="block truncate px-2.5 pb-2 text-[12px] text-ink-3">
-                  {selecting === photo.credit.sourceUrl ? 'Foto opslaan…' : [photo.credit.artist, photo.credit.license].filter(Boolean).join(' · ')}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      {results?.photos.length === 0 && (
+        <p className="mt-3 text-[14px] text-ink-2">Geen foto’s gevonden. Probeer een kortere of Engelse zoekterm, zoals “soep” of “soup”.</p>
+      )}
+      {results && results.photos.length > 0 && (
+        <>
+          <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3" aria-label="Gevonden foto’s">
+            {results.photos.map((photo) => (
+              <li key={photo.credit.sourceUrl}>
+                <button
+                  type="button"
+                  aria-label={'Gebruik foto: ' + photo.credit.title}
+                  className="group relative block aspect-square w-full overflow-hidden rounded-2xl bg-surface-2 disabled:opacity-60"
+                  disabled={selecting !== null}
+                  onClick={() => void choose(photo)}
+                >
+                  <img src={photo.thumbnail} alt="" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+                  <span className="absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/70 to-transparent px-2.5 pt-6 pb-1.5 text-left text-[11px] font-semibold text-white">
+                    {photo.credit.artist}
+                  </span>
+                  {selecting === photo.credit.sourceUrl && (
+                    <span role="status" className="absolute inset-0 grid place-items-center bg-black/45 text-white">
+                      <Loader2 className="size-7 animate-spin" aria-hidden />
+                      <span className="sr-only">Foto opslaan…</span>
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {results.more && (
+            <Button className="mt-4 w-full" loading={searching} disabled={selecting !== null} onClick={() => void search(results.query, results.page + 1)}>
+              Meer foto’s
+            </Button>
+          )}
+        </>
       )}
     </Dialog>
   );
