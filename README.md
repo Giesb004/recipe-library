@@ -1,5 +1,20 @@
 # Recipe Library
 
+<a href="https://giesb004.github.io/recipe-library/"><img src="docs/open-app.svg" alt="Open Receptenboek" width="420"></a>
+
+**Link naar de app: <https://giesb004.github.io/recipe-library/>**
+
+**Installeren op Android**
+
+1. Open de link in de browser waarin je recepten al staan, bijvoorbeeld Brave of Chrome.
+2. Tik op **⋮** en kies **App installeren** of **Toevoegen aan startscherm**.
+
+**Installeren op iPhone:** open de link in Safari, tik op **Deel** en kies **Zet op beginscherm**.
+
+Elke browser bewaart zijn eigen recepten. Stap je over naar een andere browser of telefoon, maak dan eerst een back-up in de app via **Instellingen → Back-up downloaden**.
+
+---
+
 A personal recipe app for Android, iOS and desktop. Paste text, import photos of written recipes, scale servings, cook step by step, plan dinners and make shopping lists.
 
 The interface is in Dutch. Recipes can be in Dutch or English.
