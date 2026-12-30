@@ -10,7 +10,7 @@ export default defineConfig({
       AI: bindings.ai(),
       IMPORT_KEY_HASH: bindings.secret(),
       LIMIT: bindings.rateLimit({ namespace: '831401', simple: { limit: 6, period: 60 } }),
-      PEXELS_KEY: bindings.secret(),
+      PIXABAY_KEY: bindings.secret(),
       PHOTO_LIMIT: bindings.rateLimit({ namespace: '831402', simple: { limit: 40, period: 60 } }),
       APP_ORIGIN: bindings.text('https://giesb004.github.io'),
     },

@@ -1,21 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../worker';
 import { normalizeCoverCredit } from '../src/lib/coverCredit';
-import { photoQuery } from '../src/lib/pexels';
+import { photoQuery, searchPhotos } from '../src/lib/photoSearch';
 
 const origin = 'https://example.test';
-const src = 'https://images.pexels.com/photos/12/soup.jpeg?auto=compress&h=350';
+const src = 'https://pixabay.com/get/ab12_640.jpg';
 const photo = {
-  id: 12, url: 'https://www.pexels.com/photo/soup-12/', alt: null, photographer: 'Example', photographer_url: 'private',
-  src: { medium: src, large: src },
+  id: 12, pageURL: 'https://pixabay.com/photos/soup-12/', tags: 'soep, kom', user: 'Example', userImageURL: 'private',
+  webformatURL: src, largeImageURL: src,
 };
 
-function setup(reply: () => Response = () => Response.json({ photos: [photo], next_page: 'x' })) {
+function setup(reply: () => Response = () => Response.json({ hits: [photo], totalHits: 60 })) {
   const remote = vi.fn(async (..._args: [string | URL, RequestInit?]) => reply());
   vi.stubGlobal('fetch', remote);
   const limit = vi.fn(async () => ({ success: true }));
   const env = {
-    APP_ORIGIN: origin, IMPORT_KEY_HASH: '', PEXELS_KEY: 'test-pexels-key' as string | undefined, PHOTO_LIMIT: { limit },
+    APP_ORIGIN: origin, IMPORT_KEY_HASH: '', PIXABAY_KEY: 'test-photo-key' as string | undefined, PHOTO_LIMIT: { limit },
     AI: { run: vi.fn() }, LIMIT: { limit },
   };
   const call = (path: string, headers: Record<string, string> = { Origin: origin }, method = 'GET') =>
@@ -30,38 +30,38 @@ describe('photo search worker', () => {
     const { call, remote } = setup();
     const res = await call('?q=tomatensoep&page=2&lang=nl');
     expect(await res.json()).toEqual({
-      more: true, photos: [{ id: 12, alt: '', artist: 'Example', page: photo.url, thumbnail: src, image: src }],
+      more: true, photos: [{ id: 12, alt: 'soep, kom', artist: 'Example', page: photo.pageURL, thumbnail: src, image: src }],
     });
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe(origin);
-    const [url, init] = remote.mock.calls[0];
-    expect(String(url)).toBe('https://api.pexels.com/v1/search?query=tomatensoep&page=2&per_page=24&locale=nl-NL');
-    expect(init?.headers).toEqual({ Authorization: 'test-pexels-key' });
+    const [url] = remote.mock.calls[0];
+    expect(String(url)).toBe('https://pixabay.com/api/?key=test-photo-key&q=tomatensoep&lang=nl&image_type=photo&category=food&safesearch=true&page=2&per_page=24');
+    expect((await (await call('?q=tomatensoep&page=3')).json()).more).toBe(false);
   });
 
   it('refuses other origins, bad input, a missing key and too many requests', async () => {
     const { call, env, limit, remote } = setup();
     expect((await call('?q=soep', { Origin: 'https://other.test' })).status).toBe(403);
     expect((await call('?q=soep', undefined, 'POST')).status).toBe(405);
-    for (const bad of ['', '?q=s', '?q=soep&page=0', '?q=soep&page=99', '?q=' + 'x'.repeat(121)]) expect((await call(bad)).status).toBe(400);
+    for (const bad of ['', '?q=s', '?q=soep&page=0', '?q=soep&page=99', '?q=' + 'x'.repeat(101)]) expect((await call(bad)).status).toBe(400);
     limit.mockResolvedValueOnce({ success: false });
     expect((await call('?q=soep')).status).toBe(429);
-    env.PEXELS_KEY = undefined;
+    env.PIXABAY_KEY = undefined;
     expect((await call('?q=soep')).status).toBe(503);
     expect(remote).not.toHaveBeenCalled();
   });
 
-  it('downloads only Pexels images and never sends the key along', async () => {
+  it('downloads only Pixabay images and never sends the key along', async () => {
     const { call, remote } = setup(() => new Response('image', { headers: { 'Content-Type': 'image/jpeg' } }));
     const file = (value: string) => call('/file?src=' + encodeURIComponent(value));
-    for (const bad of ['', 'https://other.test/photos/1/a.jpg', 'http://images.pexels.com/photos/1/a.jpg', 'https://images.pexels.com/users/1/a.jpg',
-      'https://images.pexels.com.other.test/photos/1/a.jpg', 'https://x@images.pexels.com/photos/1/a.jpg']) {
+    for (const bad of ['', 'https://other.test/get/a.jpg', 'http://pixabay.com/get/a.jpg', 'https://pixabay.com/api/?key=a.jpg', 'https://cdn.pixabay.com/user/a.jpg',
+      'https://pixabay.com.other.test/get/a.jpg', 'https://x@pixabay.com/get/a.jpg', 'https://pixabay.com/get/../api/a.jpg']) {
       expect((await file(bad)).status).toBe(400);
     }
     expect(remote).not.toHaveBeenCalled();
     const res = await file(src);
     expect(await res.text()).toBe('image');
     expect(res.headers.get('Content-Type')).toBe('image/jpeg');
-    expect(JSON.stringify(remote.mock.calls)).not.toContain('test-pexels-key');
+    expect(JSON.stringify(remote.mock.calls)).not.toContain('test-photo-key');
   });
 
   it('hides remote failures and refuses anything that is not an image', async () => {
@@ -82,8 +82,21 @@ describe('photo search in the app', () => {
     ['', ''],
   ])('shortens %s', (title, expected) => expect(photoQuery(title)).toBe(expected));
 
-  it('accepts Pexels credits only with a Pexels photo page', () => {
-    const credit = { title: 'Soep', artist: 'Example', sourceUrl: photo.url, license: 'Pexels' };
+  it('tries fewer words when nothing is found', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const q = new URL(url).searchParams.get('q')!;
+      asked.push(q);
+      const found = { id: 12, alt: 'soep', artist: 'Example', page: photo.pageURL, thumbnail: src, image: src };
+      return Response.json({ photos: q === 'ovenschotel' ? [found] : [], more: false });
+    }));
+    const result = await searchPhotos('ovenschotel kip spinazie', 1, 'nl', new AbortController().signal);
+    expect(asked).toEqual(['ovenschotel kip spinazie', 'ovenschotel kip', 'ovenschotel']);
+    expect(result).toMatchObject({ source: 'pixabay', query: 'ovenschotel', photos: [{ image: src }] });
+  });
+
+  it('accepts Pixabay credits only with a Pixabay page', () => {
+    const credit = { title: 'Soep', artist: 'Example', sourceUrl: photo.pageURL, license: 'Pixabay' };
     expect(normalizeCoverCredit(credit)).toEqual(credit);
     expect(normalizeCoverCredit({ ...credit, sourceUrl: 'https://commons.wikimedia.org/wiki/File:A.jpg' })).toBeUndefined();
     expect(normalizeCoverCredit({ ...credit, license: 'CC BY 4.0' })).toBeUndefined();

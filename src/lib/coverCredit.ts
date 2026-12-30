@@ -1,7 +1,7 @@
 import type { CoverCredit } from '../types';
 
 export function licenseLink(license: string): string | undefined {
-  if (license === 'Pexels') return 'https://www.pexels.com/license/';
+  if (license === 'Pixabay') return 'https://pixabay.com/service/license-summary/';
   if (license === 'CC0') return 'https://creativecommons.org/publicdomain/zero/1.0/';
   const match = /^CC (BY|BY-SA) (2\.0|2\.5|3\.0|4\.0)$/.exec(license);
   if (!match) return undefined;
@@ -24,8 +24,8 @@ export function normalizeCoverCredit(value: unknown): CoverCredit | undefined {
   const { title, artist, sourceUrl, license } = value as Partial<CoverCredit>;
   if (typeof title !== 'string' || !title.trim() || title.length > 500) return undefined;
   if (typeof artist !== 'string' || artist.length > 500) return undefined;
-  const url = license === 'Pexels'
-    ? trustedUrl(sourceUrl, ['www.pexels.com'], '/photo/')
+  const url = license === 'Pixabay'
+    ? trustedUrl(sourceUrl, ['pixabay.com'], '/')
     : trustedUrl(sourceUrl, ['commons.wikimedia.org'], '/wiki/File:');
   if (!url || typeof license !== 'string' || !licenseLink(license)) return undefined;
   if (license !== 'CC0' && !artist.trim()) return undefined;

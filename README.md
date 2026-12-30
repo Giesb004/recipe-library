@@ -1,5 +1,20 @@
 # Recipe Library
 
+<a href="https://giesb004.github.io/recipe-library/"><img src="docs/open-app.svg" alt="Open Receptenboek" width="420"></a>
+
+**Link naar de app: <https://giesb004.github.io/recipe-library/>**
+
+**Installeren op Android**
+
+1. Open de link in de browser waarin je recepten al staan, bijvoorbeeld Brave of Chrome.
+2. Tik op **⋮** en kies **App installeren** of **Toevoegen aan startscherm**.
+
+**Installeren op iPhone:** open de link in Safari, tik op **Deel** en kies **Zet op beginscherm**.
+
+Elke browser bewaart zijn eigen recepten. Stap je over naar een andere browser of telefoon, maak dan eerst een back-up in de app via **Instellingen → Back-up downloaden**.
+
+---
+
 A personal recipe app for Android, iOS and desktop. Paste text, import photos of written recipes, scale servings, cook step by step, plan dinners and make shopping lists.
 
 The interface is in Dutch. Recipes can be in Dutch or English.
@@ -44,9 +59,9 @@ The interface is in Dutch. Recipes can be in Dutch or English.
 
 ### Find a cover photo
 
-On a recipe, tap **Foto toevoegen** (or **⋯ → Andere foto kiezen**). While editing, tap **Foto zoeken**. The app shortens the title to a few words ("Romige pasta met zalm" becomes "pasta zalm") and searches [Pexels](https://www.pexels.com/) through the Worker. You can change the search, load more photos or pick your own photo. The search sends only that term and needs an internet connection.
+On a recipe, tap **Foto toevoegen** (or **⋯ → Andere foto kiezen**). While editing, tap **Foto zoeken**. The app shortens the title to a few words ("Romige pasta met zalm" becomes "pasta zalm") and searches [Pixabay](https://pixabay.com/) through the Worker, among food photos only. If nothing matches, it tries fewer words. You can change the search, load more photos or pick your own photo. The search sends only that term and needs an internet connection.
 
-Until the Worker has a Pexels key, the app searches [Wikimedia Commons](https://commons.wikimedia.org/) instead. See [Photo search](#photo-search) for the setup.
+Until the Worker has a Pixabay key, the app searches [Wikimedia Commons](https://commons.wikimedia.org/) instead. See [Photo search](#photo-search) for the setup.
 
 Select a photo to save a compressed copy alongside the recipe. It works offline and travels with cloud and ZIP backups. The recipe credits and links to the photographer or the original.
 
@@ -164,10 +179,10 @@ On [Workers Free](https://developers.cloudflare.com/workers-ai/platform/pricing/
 
 ## Photo search
 
-The AI Worker also serves `GET /api/photos` (search) and `GET /api/photos/file` (download from `images.pexels.com` only). The Pexels key exists only as a Worker secret. Requests must come from the configured origin. They need no import code, so a rate limit of 40 requests per minute per Cloudflare location protects the free Pexels allowance (200 requests per hour and 20,000 per month by default).
+The AI Worker also serves `GET /api/photos` (search) and `GET /api/photos/file` (download of Pixabay photos only). The Pixabay key exists only as a Worker secret. Requests must come from the configured origin. They need no import code, so a rate limit of 40 requests per minute per Cloudflare location protects the Pixabay allowance (100 requests per minute). Searches are cached for a day, as Pixabay asks, and chosen photos are stored as a copy because permanent hotlinking is not allowed.
 
-1. Request a free key at [pexels.com/api](https://www.pexels.com/api/).
-2. Add it as the secret `PEXELS_KEY` of the Worker `recipe-library-ai`.
+1. Create a free Pixabay account and copy the key shown at [pixabay.com/api/docs](https://pixabay.com/api/docs/) while signed in.
+2. Add it as the secret `PIXABAY_KEY` of the Worker `recipe-library-ai`.
 3. Deploy the Worker again, as described in [Worker maintenance](#worker-maintenance). This adds the `PHOTO_LIMIT` binding and the new routes.
 
 ## Installing the app
