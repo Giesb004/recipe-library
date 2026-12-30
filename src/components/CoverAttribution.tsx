@@ -2,12 +2,12 @@ import { licenseLink } from '../lib/coverCredit';
 import type { CoverCredit } from '../types';
 
 export function CoverAttribution({ credit }: { credit: CoverCredit }) {
-  if (credit.license === 'Pexels') {
+  if (credit.license === 'Pixabay') {
     return (
       <p className="px-3 py-2 text-[12px] leading-relaxed text-ink-2">
         <a className="underline underline-offset-2" href={credit.sourceUrl} target="_blank" rel="noreferrer">Foto van {credit.artist}</a>
         {' via '}
-        <a className="underline underline-offset-2" href="https://www.pexels.com" target="_blank" rel="noreferrer">Pexels</a>
+        <a className="underline underline-offset-2" href="https://pixabay.com/" target="_blank" rel="noreferrer">Pixabay</a>
       </p>
     );
   }

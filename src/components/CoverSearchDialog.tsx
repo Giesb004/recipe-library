@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { saveImage } from '../db/repo';
 import { toUserMessage } from '../lib/errors';
 import { ACCEPT_ATTRIBUTE, validateImageFile } from '../lib/image';
-import { downloadPhoto, photoQuery, searchPhotos, type PhotoMatch, type PhotoPage } from '../lib/pexels';
+import { downloadPhoto, photoQuery, searchPhotos, type PhotoMatch, type PhotoPage } from '../lib/photoSearch';
 import type { CoverCredit, RecipeLanguage } from '../types';
 import { Dialog } from './Dialog';
 import { Button, Notice } from './ui';
@@ -16,7 +16,7 @@ export function CoverSearchDialog({ title, language, onClose, onSelect }: {
   onSelect: (imageId: string, credit?: CoverCredit) => void;
 }) {
   const [query, setQuery] = useState(() => photoQuery(title));
-  const [results, setResults] = useState<(PhotoPage & { query: string; page: number }) | null>(null);
+  const [results, setResults] = useState<(PhotoPage & { page: number; asked: string }) | null>(null);
   const [searching, setSearching] = useState(false);
   const [selecting, setSelecting] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -46,7 +46,7 @@ export function CoverSearchDialog({ title, language, onClose, onSelect }: {
       setResults((previous) => {
         const known = page > 1 && previous ? previous.photos : [];
         const urls = new Set(known.map((photo) => photo.credit.sourceUrl));
-        return { ...found, photos: [...known, ...found.photos.filter((photo) => !urls.has(photo.credit.sourceUrl))], query: text, page };
+        return { ...found, photos: [...known, ...found.photos.filter((photo) => !urls.has(photo.credit.sourceUrl))], page, asked: text };
       });
     } catch (err) {
       if (!signal.aborted) setError(toUserMessage(err, 'Zoeken naar foto’s is niet gelukt. Controleer je verbinding en probeer het opnieuw.'));
@@ -91,7 +91,7 @@ export function CoverSearchDialog({ title, language, onClose, onSelect }: {
         event.preventDefault();
         void search(query);
       }}>
-        <input className="field h-11 flex-1" type="search" aria-label="Zoek een foto" placeholder="Bijv. tomatensoep" maxLength={120} value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input className="field h-11 flex-1" type="search" aria-label="Zoek een foto" placeholder="Bijv. tomatensoep" maxLength={100} value={query} onChange={(event) => setQuery(event.target.value)} />
         <Button type="submit" variant="primary" icon={<Search className="size-4" />} loading={searching && !results} disabled={query.trim().length < 2 || selecting !== null}>
           Zoeken
         </Button>
@@ -104,8 +104,8 @@ export function CoverSearchDialog({ title, language, onClose, onSelect }: {
         {results && (
           <p className="text-[13px] text-ink-3">
             Foto’s van{' '}
-            <a className="font-bold underline underline-offset-2" target="_blank" rel="noreferrer" href={results.source === 'pexels' ? 'https://www.pexels.com' : 'https://commons.wikimedia.org'}>
-              {results.source === 'pexels' ? 'Pexels' : 'Wikimedia Commons'}
+            <a className="font-bold underline underline-offset-2" target="_blank" rel="noreferrer" href={results.source === 'pixabay' ? 'https://pixabay.com/' : 'https://commons.wikimedia.org'}>
+              {results.source === 'pixabay' ? 'Pixabay' : 'Wikimedia Commons'}
             </a>
           </p>
         )}
@@ -116,6 +116,9 @@ export function CoverSearchDialog({ title, language, onClose, onSelect }: {
           <span className="sr-only">Foto’s zoeken…</span>
           {Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-square animate-pulse rounded-2xl bg-surface-2" />)}
         </div>
+      )}
+      {results && results.photos.length > 0 && results.query !== results.asked && (
+        <p className="mt-2 text-[14px] text-ink-2">Niets gevonden voor “{results.asked}”. Dit zijn foto’s voor “{results.query}”.</p>
       )}
       {results?.photos.length === 0 && (
         <p className="mt-3 text-[14px] text-ink-2">Geen foto’s gevonden. Probeer een kortere of Engelse zoekterm, zoals “soep” of “soup”.</p>

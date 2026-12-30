@@ -183,6 +183,8 @@ try {
       assert(await chat.locator('#recipe-title').inputValue() === 'Banaan en ei', 'offline POST review');
       await chat.getByRole('button', { name: 'Annuleren' }).first().click();
       await chat.getByRole('button', { name: 'Weggooien' }).click();
+      // Discarding returns to the import page; navigating earlier would be undone.
+      await chat.getByRole('heading', { name: 'Recept toevoegen' }).waitFor();
       await mobile.setOffline(false);
       await chat.goto(APP + '#/settings?section=storage');
       await chat.getByText(/1\.000 vergelijkbare recepten/).waitFor();
@@ -222,21 +224,22 @@ try {
       ctx.fillRect(0, 0, 120, 80);
       return canvas.toDataURL().split(',')[1];
     });
-    // Without a Pexels key the Worker refuses, and the app falls back to Wikimedia Commons.
-    let pexels = false;
-    const pexelsRequests = [];
-    const photoFile = (id) => `https://images.pexels.com/photos/${id}/soep.png`;
-    await cover.route('https://images.pexels.com/**', (route) => route.fulfill({ contentType: 'image/png', body: Buffer.from(data, 'base64') }));
+    // Without a Pixabay key the Worker refuses, and the app falls back to Wikimedia Commons.
+    let pixabay = false;
+    const pixabayRequests = [];
+    const photoFile = (id) => `https://pixabay.com/get/soep${id}_640.png`;
+    await cover.route('https://pixabay.com/get/**', (route) => route.fulfill({ contentType: 'image/png', body: Buffer.from(data, 'base64') }));
     await cover.route('**/api/photos**', (route) => {
-      if (!pexels) return route.fulfill({ status: 503 });
+      if (!pixabay) return route.fulfill({ status: 503 });
       const url = new URL(route.request().url());
-      pexelsRequests.push(url);
+      pixabayRequests.push(url);
       const headers = { 'Access-Control-Allow-Origin': '*' };
       if (url.pathname.endsWith('/file')) return route.fulfill({ headers, contentType: 'image/png', body: Buffer.from(data, 'base64') });
       const page = Number(url.searchParams.get('page'));
+      if (url.searchParams.get('q') === 'tomatensoep basilicum') return route.fulfill({ headers, json: { photos: [], more: false } });
       return route.fulfill({ headers, json: {
         more: page === 1,
-        photos: [page * 10, page * 10 + 1].map((id) => ({ id, alt: 'Kom soep ' + id, artist: 'Fotograaf ' + id, page: `https://www.pexels.com/photo/soep-${id}/`, thumbnail: photoFile(id), image: photoFile(id) })),
+        photos: [page * 10, page * 10 + 1].map((id) => ({ id, alt: 'Kom soep ' + id, artist: 'Fotograaf ' + id, page: `https://pixabay.com/photos/soep-${id}/`, thumbnail: photoFile(id), image: photoFile(id) })),
       } });
     });
     await cover.route('https://commons.wikimedia.org/w/api.php?**', (route) => {
@@ -302,12 +305,15 @@ try {
       await cover.getByRole('heading', { name: 'Tomatensoep' }).waitFor();
       assert(await cover.getByText(/Example Photographer/).count() === 0, 'credit removed with the photo');
 
-      // With Pexels: add a photo straight from the recipe page and load more results.
+      // With Pixabay: add a photo straight from the recipe page and load more results.
       await mobile.setOffline(false);
-      pexels = true;
+      pixabay = true;
       await cover.getByRole('button', { name: 'Foto toevoegen' }).click();
       await cover.getByRole('button', { name: 'Gebruik foto: Kom soep 10' }).waitFor();
-      assert([...pexelsRequests[0].searchParams.keys()].join() === 'q,page,lang' && pexelsRequests[0].searchParams.get('q') === 'tomatensoep', 'only a short query is sent');
+      assert([...pixabayRequests[0].searchParams.keys()].join() === 'q,page,lang' && pixabayRequests[0].searchParams.get('q') === 'tomatensoep', 'only a short query is sent');
+      await cover.getByLabel('Zoek een foto').fill('tomatensoep basilicum');
+      await cover.getByRole('button', { name: 'Zoeken', exact: true }).click();
+      await cover.getByText('Dit zijn foto’s voor “tomatensoep”').waitFor();
       await cover.getByRole('button', { name: 'Meer foto’s' }).click();
       await cover.getByRole('button', { name: 'Gebruik foto: Kom soep 21' }).waitFor();
       assert(await cover.getByRole('list', { name: 'Gevonden foto’s' }).locator('> li').count() === 4, 'results are appended');
@@ -315,7 +321,7 @@ try {
       await cover.getByRole('button', { name: 'Gebruik foto: Kom soep 21' }).click();
       const photographer = cover.getByRole('link', { name: 'Foto van Fotograaf 21' });
       await photographer.waitFor();
-      assert(await photographer.getAttribute('href') === 'https://www.pexels.com/photo/soep-21/', 'photographer credited');
+      assert(await photographer.getAttribute('href') === 'https://pixabay.com/photos/soep-21/', 'photographer credited');
       await cover.screenshot({ path: join(OUT, 'photo-detail.png') });
 
       await cover.goto(APP + '#/');

@@ -21,13 +21,15 @@ export interface PhotoSearchResponse {
 }
 
 export interface PhotoMatch extends CoverMatch {
-  /** Pexels file to download through the Worker; absent for Wikimedia photos. */
+  /** Pixabay file to download through the Worker; absent for Wikimedia photos. */
   image?: string;
 }
 export interface PhotoPage {
-  source: 'pexels' | 'wikimedia';
+  source: 'pixabay' | 'wikimedia';
   photos: PhotoMatch[];
   more: boolean;
+  /** The search that gave these photos; shorter than asked when the full one found nothing. */
+  query: string;
 }
 
 // Words that describe a recipe but say nothing about what is on the plate.
@@ -41,17 +43,17 @@ const FILLER = new Set((
 export function photoQuery(title: string): string {
   const words = title.replace(/\([^)]*\)/g, ' ').replace(/[’']/g, '').match(/[\p{L}\p{N}-]+/gu) ?? [];
   const useful = words.filter((word) => !FILLER.has(word.toLowerCase()) && !/^\d+$/.test(word));
-  return (useful.length ? useful : words).slice(0, 3).join(' ').toLowerCase().slice(0, 120);
+  return (useful.length ? useful : words).slice(0, 3).join(' ').toLowerCase().slice(0, 100);
 }
 
 function toMatch(photo: PhotoResult): PhotoMatch[] {
   const credit: CoverCredit | undefined = normalizeCoverCredit({
-    title: photo.alt.slice(0, 200) || 'Foto', artist: photo.artist, sourceUrl: photo.page, license: 'Pexels',
+    title: photo.alt.slice(0, 200) || 'Foto', artist: photo.artist, sourceUrl: photo.page, license: 'Pixabay',
   });
   return credit ? [{ credit, thumbnail: photo.thumbnail, image: photo.image }] : [];
 }
 
-async function searchPexels(query: string, page: number, language: RecipeLanguage | null, signal: AbortSignal): Promise<PhotoPage> {
+async function searchPixabay(query: string, page: number, language: RecipeLanguage | null, signal: AbortSignal): Promise<PhotoPage> {
   const params = new URLSearchParams({ q: query, page: String(page), lang: language === 'en' ? 'en' : 'nl' });
   const response = await fetch(WORKER + '?' + params, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]), credentials: 'omit', referrerPolicy: 'no-referrer',
@@ -59,16 +61,26 @@ async function searchPexels(query: string, page: number, language: RecipeLanguag
   if (response.status === 429) throw new UserFacingError('Er is even te veel gezocht. Probeer het over een minuut opnieuw.');
   if (!response.ok) throw new Error('Photo search failed');
   const data = (await response.json()) as PhotoSearchResponse;
-  return { source: 'pexels', photos: data.photos.flatMap(toMatch), more: data.more };
+  return { source: 'pixabay', photos: data.photos.flatMap(toMatch), more: data.more, query };
 }
 
-/** Searches Pexels, or Wikimedia Commons while the Worker has no Pexels key. */
+/**
+ * Searches Pixabay, or Wikimedia Commons while the Worker has no Pixabay key.
+ * Drops the last word until something is found: "ovenschotel kip" → "ovenschotel".
+ */
 export async function searchPhotos(query: string, page: number, language: RecipeLanguage | null, signal: AbortSignal): Promise<PhotoPage> {
   try {
-    return await searchPexels(query, page, language, signal);
+    let result = await searchPixabay(query, page, language, signal);
+    const words = query.split(/\s+/).slice(0, 3);
+    while (page === 1 && !result.photos.length && words.length > 1) {
+      words.pop();
+      if (words.join(' ').length < 2) break;
+      result = await searchPixabay(words.join(' '), page, language, signal);
+    }
+    return result;
   } catch (error) {
     if (signal.aborted || page > 1 || error instanceof UserFacingError) throw error;
-    return { source: 'wikimedia', photos: await searchCovers(query, signal), more: false };
+    return { source: 'wikimedia', photos: await searchCovers(query, signal), more: false, query };
   }
 }
 
